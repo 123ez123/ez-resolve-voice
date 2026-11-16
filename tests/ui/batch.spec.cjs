@@ -13,6 +13,7 @@ async function setup(page,count=6){await page.addInitScript(({count})=>{
     if(method==='selectRows'){for(const r of rows)if(p.rowIds.includes(r.id))r.selected=p.selected;listener(state);return {count:p.rowIds.length};}
     if(method==='updateRow'){Object.assign(rows.find(r=>r.id===p.rowId),p);listener(state);return {};}
     if(method==='scan')return state.sessions[0];
+    if(method==='saveRole'){const role={id:'saved',name:p.name,options:p.options};state.roles=[role];listener(state);return role;}
     if(method==='generate')return [];
     if(method==='fill')return p.jobIds.map(id=>({id,ok:true}));
     throw Error('未模拟 '+method);
@@ -22,3 +23,5 @@ test('多时间线、全部轨道、蓝色筛选准确传入批量读取',async(
 test('500 句全选只有一次批量请求，空选择不能生成',async({page})=>{await setup(page,500);await page.locator('#select-all').uncheck();await expect(page.locator('#generate')).toBeDisabled();expect(await page.evaluate(()=>calls.filter(x=>x.method==='selectRows').length)).toBe(1);await page.locator('#select-all').check();await page.locator('#generate').click();const call=await page.evaluate(()=>calls.find(x=>x.method==='generate'));expect(call.p.rowIds).toHaveLength(500);});
 test('失败重试只提交失败项，回填只提交已完成项',async({page})=>{await setup(page);await page.locator('#retry-failed').click();const retry=await page.evaluate(()=>calls.find(x=>x.method==='generate'));expect(retry.p.rowIds).toEqual(['r1']);await page.locator('#fill').click();const fill=await page.evaluate(()=>calls.find(x=>x.method==='fill'));expect(fill.p.jobIds).toEqual(['j0']);});
 test('无时间线选中时保留弹窗并给出提示',async({page})=>{await setup(page);await page.locator('#timelines-open').click();await page.locator('[data-timeline-id="t1"]').uncheck();await page.locator('#simple-submit').click();await expect(page.locator('#simple-dialog')).toBeVisible();await expect(page.locator('#toast')).toContainText('至少选择');});
+
+test('保存中文角色后声音卡和角色库立即同步名称',async({page})=>{await setup(page);await page.locator('#save-role').click();await page.locator('#role-name-input').fill('林舟 · 青年');await page.locator('#simple-submit').click();await expect(page.locator('#voice-name')).toHaveText('林舟 · 青年');await expect(page.locator('#role-list')).toContainText('林舟 · 青年');});

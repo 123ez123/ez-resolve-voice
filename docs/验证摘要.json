@@ -3,7 +3,7 @@
   "stage": "preview",
   "automated": {
     "backendPassed": 29,
-    "uiPassed": 9
+    "uiPassed": 10
   },
   "live": {
     "provider": "volc",
