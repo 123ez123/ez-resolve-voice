@@ -1,0 +1,17 @@
+node_modules/
+artifacts/*
+!artifacts/.gitkeep
+runtime/*
+!runtime/.gitkeep
+WorkflowIntegration.node
+test-results/
+playwright-report/
+*.log
+.DS_Store
+build/
+dist/
+*.enc.json
+credentials.*
+workspace.json
+host-config.json
+.DS_Store

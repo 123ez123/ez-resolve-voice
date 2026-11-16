@@ -1,0 +1,22 @@
+开发依据（2026-11-17 核对）
+
+DaVinci Resolve Studio 21.2 本机官方 Developer/Scripting/README.md、Workflow Integrations/README.txt 及连接器 API stubs。
+官方支持页面：https://www.blackmagicdesign.com/support/family/davinci-resolve-and-fusion
+本机官方说明允许 Python/Lua 脚本启动外部界面；默认 Electron 使用 sandbox/contextIsolation。插件保持这些设置。
+Resolve 21 直接 WAV 音频导出设置通过实际渲染验证；24/25fps 导入精度以实际 GetStart/GetEnd 为准。
+
+火山 TTS：https://docs.volcengine.com/docs/doubao-voice/unidirectional-streaming-text-to-speech-http?lang=zh
+火山复刻：https://docs.volcengine.com/docs/doubao-voice/tone-training-http?lang=zh
+接口：openspeech.bytedance.com/api/v3/tts/unidirectional、api/v3/auc/bigmodel/submit 和 query。
+豆包翻译使用火山方舟 chat/completions，用户指定模型可在界面修改。
+
+MiniMax：https://platform.minimax.io/docs/api-reference/speech-t2a-http
+Fish Audio：https://docs.fish.audio/api-reference/endpoint/openapi-v1/text-to-speech
+Fish OpenAPI 的模型创建支持 multipart/form-data；本地 docs/fish-openapi.json 保留核对时的公开接口定义。
+ElevenLabs：https://elevenlabs.io/docs/api-reference/text-to-speech/convert
+ElevenLabs 换声：https://elevenlabs.io/docs/api-reference/speech-to-speech/convert
+
+FFmpeg：https://ffmpeg.org/download.html
+Node.js：https://nodejs.org/dist/v24.22.3/SHASUMS256.txt
+
+依据边界：文档说明只能证明协议设计依据，不等同于真实账号权限、声音效果或 Windows 主机已验收。

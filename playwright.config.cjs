@@ -1,0 +1,2 @@
+const {defineConfig}=require('@playwright/test');
+module.exports=defineConfig({testDir:'./tests/ui',timeout:30000,use:{channel:process.env.CI?undefined:'chrome',baseURL:'http://127.0.0.1:47832',viewport:{width:1380,height:900}},webServer:{command:'node scripts/preview.cjs',url:'http://127.0.0.1:47832',reuseExistingServer:true},reporter:[['list'],['html',{open:'never',outputFolder:'artifacts/ui-report'}]],outputDir:'artifacts/ui-results'});

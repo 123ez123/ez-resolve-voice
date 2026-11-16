@@ -1,0 +1,80 @@
+const {app,BrowserWindow,ipcMain,dialog,safeStorage,protocol,net}=require('electron');
+const path=require('node:path');
+const fs=require('node:fs');
+const {pathToFileURL}=require('node:url');
+const {Vault}=require('./lib/store.cjs');
+const {Media}=require('./lib/media.cjs');
+const {Engine}=require('./lib/engine.cjs');
+const {ResolveBridge}=require('./lib/resolve.cjs');
+const {LuaClient}=require('./lib/lua-client.cjs');
+protocol.registerSchemesAsPrivileged([{scheme:'ez-audio',privileges:{standard:true,secure:true,stream:true,supportFetchAPI:true}}]);
+app.setName('EZ Voice');
+app.setPath('userData',path.join(app.getPath('appData'),'EZ Voice','browser'));
+let window,workflow,engine,luaClient;
+const primary=app.requestSingleInstanceLock();
+if(!primary)app.quit();
+app.on('second-instance',()=>{if(window){if(window.isMinimized())window.restore();window.show();window.focus();}});
+function binary(name){
+  const file=path.join(__dirname,'runtime',process.platform==='win32'?name+'.exe':name);
+  if(!fs.existsSync(file))throw Error('音频运行组件缺失，请重新运行一键安装器');return file;
+}
+if(primary)app.whenReady().then(async()=>{
+  const dir=path.join(app.getPath('appData'),'EZ Voice');fs.mkdirSync(dir,{recursive:true,mode:0o700});
+  const vault=new Vault(dir,safeStorage);vault.importBootstrap();
+  let bridge,connectionError;
+  try{
+    let resolve;
+    const bridgeArg=process.argv.find(a=>a.startsWith('--ez-bridge='));
+    if(bridgeArg){
+      const bridgeDir=fs.realpathSync(bridgeArg.slice('--ez-bridge='.length));
+      const root=path.join(dir,'ipc')+path.sep;
+      if(!bridgeDir.startsWith(root))throw Error('脚本连接目录无效');
+      luaClient=new LuaClient(bridgeDir);resolve=luaClient.root;
+    }else{
+      workflow=require('./WorkflowIntegration.node');
+      if(!await workflow.InitializePromise('com.ez.voice'))throw Error('请从达芬奇脚本菜单重新打开');
+      resolve=await workflow.GetResolvePromise();
+    }
+    if(!resolve)throw Error('未获取到达芬奇连接');
+    bridge=new ResolveBridge(resolve,dir,binary('ffmpeg'));
+  }catch(e){connectionError=e.message;fs.writeFileSync(path.join(dir,'connection-status.json'),JSON.stringify({time:new Date().toISOString(),error:connectionError}));}
+  engine=new Engine({dir,vault,bridge,media:new Media(binary('ffmpeg'),binary('ffprobe'))});
+  const uiURL=pathToFileURL(path.join(__dirname,'ui/index.html')).href;
+  window=new BrowserWindow({title:'EZ Voice · 角色配音',width:1380,height:880,minWidth:900,minHeight:640,backgroundColor:'#121718',show:false,autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,sandbox:true,nodeIntegration:false,webSecurity:true}});
+  window.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+  window.webContents.on('will-navigate',(event,url)=>{if(url!==uiURL)event.preventDefault();});
+  window.webContents.session.setPermissionRequestHandler((_w,_p,callback)=>callback(false));
+  protocol.handle('ez-audio',request=>{
+    const token=new URL(request.url).hostname,file=engine.audioFiles.get(token);
+    if(!file)return new Response('Not found',{status:404});
+    return net.fetch(pathToFileURL(file).href,{headers:request.headers});
+  });
+  const handlers={
+    state:()=>({...engine.state(),connectionError}),context:()=>engine.context(),timelines:()=>engine.timelines(),
+    configure:p=>engine.configure(p),scan:p=>engine.scan(p),analyze:p=>engine.analyze(p),
+    updateRow:p=>engine.updateRow(p),selectRows:p=>engine.selectRows(p),saveRole:p=>engine.saveRole(p),cloneRole:p=>engine.cloneRole(p),
+    generate:p=>engine.generate(p),cancel:()=>engine.cancel(),translate:p=>engine.translate(p),fill:p=>engine.fill(p),mute:p=>engine.mute(p),
+    voices:p=>engine.providers.voices(p.provider),testConnection:p=>engine.testConnection(p),
+    audio:p=>'ez-audio://'+engine.audio(p),
+    importReference:async p=>{
+      let file=p?.file;
+      if(!file){const result=await dialog.showOpenDialog(window,{title:'选择角色样音',properties:['openFile'],filters:[{name:'声音',extensions:['wav','mp3','m4a','flac','aif','aiff','ogg']}]});if(result.canceled)return null;file=result.filePaths[0];}
+      return engine.importReference(file);
+    },
+    diagnostics:async()=>{
+      const result=await dialog.showSaveDialog(window,{title:'导出诊断',defaultPath:'EZ-Voice-诊断.json'});if(result.canceled)return;
+      const diagnostic={version:'0.2.0',platform:process.platform,arch:process.arch,connected:!!bridge,credentials:vault.status(),operation:engine.operation,jobs:engine.store.data.jobs.map(j=>({id:j.id,status:j.status,provider:j.params.provider,error:j.error,fillError:j.fillError,timing:j.timing})),connectionError};
+      fs.writeFileSync(result.filePath,vault.redact(JSON.stringify(diagnostic,null,2)));return {saved:true};
+    }
+  };
+  ipcMain.handle('ez:request',async(event,method,payload={})=>{
+    if(event.sender!==window.webContents||event.senderFrame?.url!==uiURL)throw Error('请求来源无效');
+    if(!Object.hasOwn(handlers,method))throw Error('不支持的操作');
+    try{return {ok:true,value:await handlers[method](payload)};}catch(e){const error=vault.redact(e.message);fs.appendFileSync(path.join(dir,'errors.log'),JSON.stringify({time:new Date().toISOString(),method,error})+'\n');return {ok:false,error};}
+  });
+  engine.on('change',state=>{if(!window.isDestroyed())window.webContents.send('ez:state',state);});
+  window.once('ready-to-show',()=>window.show());window.loadURL(uiURL);
+  if(workflow&&bridge)workflow.RegisterCallback('ResolveQuit',()=>app.quit());
+}).catch(e=>{dialog.showErrorBox('EZ Voice 启动失败',e.message);app.quit();});
+app.on('window-all-closed',()=>app.quit());
+app.on('before-quit',()=>{engine?.cancel();luaClient?.close();try{workflow?.CleanUp();}catch{}});

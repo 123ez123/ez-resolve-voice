@@ -1,0 +1,32 @@
+{
+  "date": "2026-11-17",
+  "stage": "preview",
+  "automated": {
+    "backendPassed": 29,
+    "uiPassed": 9
+  },
+  "live": {
+    "provider": "volc",
+    "batchTimelines": 2,
+    "originalClips": 12,
+    "orange": 4,
+    "blue": 8,
+    "crossTimelineVoiceJobs": 4,
+    "userAddedClips": 6,
+    "userRecognizedSentences": 48,
+    "userVoiceJobs": 3,
+    "asrTtsTranslationConnectionTests": true,
+    "fpsVerified": [
+      24,
+      25
+    ]
+  },
+  "pending": [
+    "Windows 真机",
+    "MiniMax/Fish/ElevenLabs 真实密钥",
+    "火山 S_ 复刻槽位",
+    "原声情绪保留真实账号试听",
+    "非整数帧率实测",
+    "代码签名及公证"
+  ]
+}

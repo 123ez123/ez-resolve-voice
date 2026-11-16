@@ -1,0 +1,22 @@
+Node.js 24.22.3
+来源：https://nodejs.org/dist/v24.22.3/
+安装组件使用官方 darwin-arm64、darwin-x64、win-x64 文件，与官方 SHASUMS256.txt 校验一致。
+Mac 安装器用的 node 由两个官方架构二进制经 lipo 合并并本机临时签名；不是开发者公证签名。
+许可证及依赖声明：Node-LICENSE.txt。
+
+FFmpeg / FFprobe 9.0.2
+来源：https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz
+原始源码随包提供。启用音频解码、WAV 编码及音频滤镜，未启用 GPL / nonfree / 外部编码库。
+许可证：FFmpeg-LICENSE.txt（LGPL 2.1 或更新版本）。
+重建：将源码解压至项目根目录的 build/vendor/clean/ffmpeg-9.0.2，把 build-audio-runtime.sh 放入 scripts/。
+Mac 安装 Xcode 命令行工具后执行 bash scripts/build-audio-runtime.sh mac-arm64 和 mac-x64。
+Windows x64 版本使用 mingw-w64 14.0.0_3 交叉编译，执行 bash scripts/build-audio-runtime.sh win-x64。
+Mac 两架构输出经 lipo 合并。详细编译配置可执行 ffmpeg -buildconf 查看。
+FFmpeg 为独立进程，可替换 runtime 中相应二进制。本工具不限制用户修改或调试这些开源组件。
+
+dkjson 2.11
+来源：https://dkolf.de/dkjson-lua/dkjson-2.11.lua
+MIT 许可及完整版权声明保留在 lib/vendor/dkjson.lua 中。
+
+DaVinci Resolve
+Electron 窗口与 WorkflowIntegration.node 直接使用用户本机安装的 DaVinci Resolve Studio 组件，安装包不再分发这些组件。
