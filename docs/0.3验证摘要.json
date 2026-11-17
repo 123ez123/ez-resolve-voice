@@ -1,0 +1,39 @@
+{
+  "version": "0.3.0",
+  "date": "2026-11-17",
+  "theme": {
+    "accent": "#B44FFF",
+    "source": "用户现有项目主题样式"
+  },
+  "tests": {
+    "backend": {
+      "passed": 39,
+      "failed": 0
+    },
+    "browser": {
+      "passed": 21,
+      "failed": 0
+    }
+  },
+  "nativeMac": [
+    "达芬奇脚本菜单启动且连接",
+    "原声接新声连续试听",
+    "输出目录 Finder 打开",
+    "时间线样音截取、窗口内播放暂停",
+    "两版火山真实合成与独立保存",
+    "选定版本精确回填、防重复及播放头恢复",
+    "两时间线蓝色音频读取"
+  ],
+  "credentialAudit": {
+    "files": 132,
+    "matches": 0
+  },
+  "pending": [
+    "RunningHub 真实生成与情绪效果：缺 Key",
+    "MiniMax/Fish/ElevenLabs 真实账号",
+    "平台复刻音色",
+    "Windows 真机",
+    "29.97 工程回填",
+    "商用签名公证"
+  ]
+}

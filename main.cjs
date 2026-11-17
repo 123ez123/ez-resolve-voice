@@ -1,4 +1,4 @@
-const {app,BrowserWindow,ipcMain,dialog,safeStorage,protocol,net}=require('electron');
+const {app,BrowserWindow,ipcMain,dialog,safeStorage,protocol,net,shell}=require('electron');
 const path=require('node:path');
 const fs=require('node:fs');
 const {pathToFileURL}=require('node:url');
@@ -38,9 +38,9 @@ if(primary)app.whenReady().then(async()=>{
     if(!resolve)throw Error('未获取到达芬奇连接');
     bridge=new ResolveBridge(resolve,dir,binary('ffmpeg'));
   }catch(e){connectionError=e.message;fs.writeFileSync(path.join(dir,'connection-status.json'),JSON.stringify({time:new Date().toISOString(),error:connectionError}));}
-  engine=new Engine({dir,vault,bridge,media:new Media(binary('ffmpeg'),binary('ffprobe'))});
+  engine=new Engine({dir,vault,bridge,media:new Media(binary('ffmpeg'),binary('ffprobe')),defaultOutputDirectory:path.join(app.getPath('documents'),'EZ Voice','配音输出')});
   const uiURL=pathToFileURL(path.join(__dirname,'ui/index.html')).href;
-  window=new BrowserWindow({title:'EZ Voice · 角色配音',width:1380,height:880,minWidth:900,minHeight:640,backgroundColor:'#121718',show:false,autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,sandbox:true,nodeIntegration:false,webSecurity:true}});
+  window=new BrowserWindow({title:'EZ Voice · 角色配音',width:1380,height:880,minWidth:900,minHeight:640,backgroundColor:'#111318',show:false,autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,sandbox:true,nodeIntegration:false,webSecurity:true}});
   window.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   window.webContents.on('will-navigate',(event,url)=>{if(url!==uiURL)event.preventDefault();});
   window.webContents.session.setPermissionRequestHandler((_w,_p,callback)=>callback(false));
@@ -52,7 +52,7 @@ if(primary)app.whenReady().then(async()=>{
   const handlers={
     state:()=>({...engine.state(),connectionError}),context:()=>engine.context(),timelines:()=>engine.timelines(),
     configure:p=>engine.configure(p),scan:p=>engine.scan(p),analyze:p=>engine.analyze(p),
-    updateRow:p=>engine.updateRow(p),selectRows:p=>engine.selectRows(p),saveRole:p=>engine.saveRole(p),cloneRole:p=>engine.cloneRole(p),
+    updateRow:p=>engine.updateRow(p),selectClip:p=>engine.selectClip(p),applyVoice:p=>engine.applyVoice(p),selectTake:p=>engine.selectTake(p),listReferences:p=>engine.listReferences(p),captureReference:p=>engine.captureReference(p),resumeJob:p=>engine.resumeJob(p),selectRows:p=>engine.selectRows(p),saveRole:p=>engine.saveRole(p),cloneRole:p=>engine.cloneRole(p),
     generate:p=>engine.generate(p),cancel:()=>engine.cancel(),translate:p=>engine.translate(p),fill:p=>engine.fill(p),mute:p=>engine.mute(p),
     voices:p=>engine.providers.voices(p.provider),testConnection:p=>engine.testConnection(p),
     audio:p=>'ez-audio://'+engine.audio(p),
@@ -61,9 +61,12 @@ if(primary)app.whenReady().then(async()=>{
       if(!file){const result=await dialog.showOpenDialog(window,{title:'选择角色样音',properties:['openFile'],filters:[{name:'声音',extensions:['wav','mp3','m4a','flac','aif','aiff','ogg']}]});if(result.canceled)return null;file=result.filePaths[0];}
       return engine.importReference(file);
     },
+    revealOutput:p=>{const file=engine.outputFile(p);shell.showItemInFolder(file);return {file};},
+    openOutputFolder:async()=>{const directory=engine.output.check(engine.output.directory());const error=await shell.openPath(directory);if(error)throw Error(error);return {directory};},
+    chooseOutputFolder:async()=>{const selected=await dialog.showOpenDialog(window,{title:'选择声音输出目录',defaultPath:engine.output.directory(),properties:['openDirectory','createDirectory']});if(selected.canceled)return null;return engine.configure({outputDirectory:selected.filePaths[0]});},
     diagnostics:async()=>{
       const result=await dialog.showSaveDialog(window,{title:'导出诊断',defaultPath:'EZ-Voice-诊断.json'});if(result.canceled)return;
-      const diagnostic={version:'0.2.0',platform:process.platform,arch:process.arch,connected:!!bridge,credentials:vault.status(),operation:engine.operation,jobs:engine.store.data.jobs.map(j=>({id:j.id,status:j.status,provider:j.params.provider,error:j.error,fillError:j.fillError,timing:j.timing})),connectionError};
+      const diagnostic={version:require('./package.json').version,platform:process.platform,arch:process.arch,connected:!!bridge,credentials:vault.status(),operation:engine.operation,jobs:engine.store.data.jobs.map(j=>({id:j.id,status:j.status,provider:j.params.provider,error:j.error,fillError:j.fillError,timing:j.timing})),connectionError};
       fs.writeFileSync(result.filePath,vault.redact(JSON.stringify(diagnostic,null,2)));return {saved:true};
     }
   };

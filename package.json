@@ -1,6 +1,6 @@
 {
   "name": "ez-resolve-voice",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "EZ Voice · 达芬奇角色配音工作台",
   "main": "main.cjs",
@@ -11,5 +11,7 @@
     "check": "node scripts/check.cjs",
     "package": "node scripts/package.cjs"
   },
-  "devDependencies": { "@playwright/test": "1.65.1" }
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
 }

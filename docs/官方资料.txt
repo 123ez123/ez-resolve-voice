@@ -20,3 +20,9 @@ FFmpeg：https://ffmpeg.org/download.html
 Node.js：https://nodejs.org/dist/v24.22.3/SHASUMS256.txt
 
 依据边界：文档说明只能证明协议设计依据，不等同于真实账号权限、声音效果或 Windows 主机已验收。
+
+0.3 补充：
+原包声音工作流映射：service/dist/workflows.js（用户提供）；RunningHub 官方连接器的上传/提交/轮询指南。
+RunningHub 国内站 https://www.runninghub.cn ，国际站 https://www.runninghub.ai 。音频应用编号沿用原包，实际可用性须真实账号验证。
+火山最新音色复刻文档：https://docs.volcengine.com/docs/doubao-voice/sound-replica-api-v3?lang=zh
+平台另支持 custom_speaker_id 后付费模式，本插件本版仅接入 S_ 槽位流程，不自动开通付费音色。
