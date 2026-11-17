@@ -1,0 +1,37 @@
+录音与角色表演跟随：可行性评估（尚未实施）
+2026-11-17
+
+结论
+按现有代码和本机组件核对，适合在现有界面增补，属于小到中等规模改动，不需要重做声音工作台。
+录音界面本身容易实现；主要验证工作在麦克风权限、音频兼容，以及角色是否按录音情绪生成。
+
+建议首版流程
+每句旁边加「录一段表演」，展示当前台词。
+选择麦克风 → 点击录音（显示时长/音量）→ 停止 → 试听/重录 → 选角色音色 → 生成 → 原位回填。
+首版按句录制，建议读同一句台词，便于比较表演；整轨连续录音再分句对齐另作阶段。
+你的录音作为表演参考；角色音色单独选择，不能把表演录音误当成目标角色音色。
+录音先存在本机，生成时才上传。取消、关闭窗口、录音设备断开要释放麦克风。
+
+已有基础（已查证）
+- lib/runninghub.cjs:15–16 将角色音色参考与情绪参考分成两个输入。
+- IndexTTS2 映射中角色音色为节点 56，情绪为节点 63；进阶克隆为节点 1 与 25。
+- lib/engine.cjs 已保存逐句原始音频、台词、版本及回填绑定。原声可保留用于对比，不应被表演录音覆盖。
+- main.cjs:46 当前拒绝全部窗口权限，录音需要新增只允许插件自身主动请求的麦克风权限，摄像头仍不需要。
+- 本机达芬奇内置 Electron 36.3.2 的 Info.plist 已配置 NSMicrophoneUsageDescription。
+- 随包 FFmpeg 已启用 matroska/WebM、Opus、WAV 相关解码，可把浏览器录音规范为现有 WAV 声音文件。
+
+需要新增
+录音按钮与设备选择；权限拒绝提示；本地录音保存/重录；独立表演参考 ID；生成时传入表演音频；新旧版本失效判断；试听、取消、静音和设备断开测试。
+不直接替换时间线上原声，也不把自己录制的音色默认写入角色声线库。
+
+效果边界
+情绪参考合成与直接语音换声是不同方式：前者可改词，后者以已录表演为输入。
+当前 RunningHub 音频工作流仍缺真实 Key，无法承诺情绪、节奏、停顿完全复现；需要实际录音、多种情绪、多轮试听验证。
+ElevenLabs 官方 Voice Changer 也提供保留情绪表演换声的路径，但本项目尚缺该平台真实 Key，暂不作为已验收功能。
+
+官方资料
+Electron 麦克风权限：https://www.electronjs.org/docs/latest/api/system-preferences#systempreferencesaskformediaaccessmediatype-macos
+Electron 权限处理：https://www.electronjs.org/docs/latest/api/session
+浏览器录音输入：https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia
+ElevenLabs Voice Changer：https://elevenlabs.io/docs/overview/capabilities/voice-changer
+IndexTTS 官方：https://github.com/index-tts/index-tts
