@@ -1,0 +1,31 @@
+{
+  "date": "2026-11-17",
+  "iteration": "Cinema-004",
+  "status": "draft_unverified",
+  "baseline": "99a632d3a4fd62c1c76e4c29ad499acafd6c4101",
+  "releaseVersion": "0.5.1",
+  "userConstraint": "用户正在导出达芬奇工程，明确要求先修改、先不做测试",
+  "validation": {
+    "syntax": "not_run",
+    "backend": "not_run",
+    "ui": "not_run",
+    "nativeResolve": "not_run",
+    "cloud": "not_run",
+    "humanListening": "not_run"
+  },
+  "preparedRegressionCases": {
+    "ui": 8,
+    "backend": 5,
+    "executionStatus": "not_run"
+  },
+  "installation": "not_performed",
+  "packaging": "not_performed",
+  "userData": "not_accessed_or_modified",
+  "githubCI": "skip_requested_via_commit_message",
+  "limits": [
+    "源码与测试用例均尚未运行验证",
+    "不引用上一轮测试结果作为本轮通过依据",
+    "尚未对实际窗口布局、声音与回填做验收",
+    "无新安装包，旧版仍在本机使用"
+  ]
+}

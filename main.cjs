@@ -65,7 +65,7 @@ if(primary)app.whenReady().then(async()=>{
     openProviderKey:async p=>{await shell.openExternal(providerLink(p));return {opened:true};},
     state:()=>({...engine.state(),connectionError}),context:()=>engine.context(),timelines:()=>engine.timelines(),
     configure:p=>engine.configure(p),scan:p=>engine.scan(p),analyze:p=>engine.analyze(p),preparePerformance:p=>engine.preparePerformance(p),
-    updateRow:p=>engine.updateRow(p),selectClip:p=>engine.selectClip(p),applyVoice:p=>engine.applyVoice(p),selectTake:p=>engine.selectTake(p),listReferences:p=>engine.listReferences(p),captureReference:p=>engine.captureReference(p),resumeJob:p=>engine.resumeJob(p),selectRows:p=>engine.selectRows(p),saveRole:p=>engine.saveRole(p),cloneRole:p=>engine.cloneRole(p),
+    updateRow:p=>engine.updateRow(p),selectClip:p=>engine.selectClip(p),setClipVoice:p=>engine.setClipVoice(p),applyVoice:p=>engine.applyVoice(p),selectTake:p=>engine.selectTake(p),listReferences:p=>engine.listReferences(p),captureReference:p=>engine.captureReference(p),resumeJob:p=>engine.resumeJob(p),selectRows:p=>engine.selectRows(p),saveRole:p=>engine.saveRole(p),cloneRole:p=>engine.cloneRole(p),
     generate:p=>engine.generate(p),cancel:()=>engine.cancel(),translate:p=>engine.translate(p),fill:p=>engine.fill(p),mute:p=>engine.mute(p),
     voices:p=>engine.providers.voices(p.provider),testConnection:p=>engine.testConnection(p),
     audio:p=>'ez-audio://'+engine.audio(p),

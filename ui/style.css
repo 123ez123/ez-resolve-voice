@@ -22,6 +22,26 @@ button{transition:background .14s,border-color .14s,box-shadow .14s,transform .1
 
 .picker-player{border-top:1px solid var(--accent-border);padding:12px 0 0;margin-top:12px;display:flex;flex-direction:column;gap:8px}.picker-player span{font-size:11px;color:var(--accent-text)}.picker-player audio{width:100%;height:36px}
 
+/* 未取音时只呈现原侧栏内容；窗口尺寸不变，导入后恢复熟悉的双栏。 */
+.workspace.source-only .sidebar{border-right:0}
+.workspace.source-only #role-list:has(.empty-side){display:none}
+.source-activity{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--border);font-size:11px;color:var(--accent-text)}
+.source-activity span{flex:1}.source-activity button{color:var(--warning)}
+/* 左侧片段加号设置整段；右侧原有单句入口继续支持局部调整。 */
+.clip{grid-template-columns:36px minmax(0,1fr);gap:5px 8px}
+.clip-heading-line{grid-column:2;display:flex;align-items:center;gap:4px;min-width:0}.clip-heading-line input{flex-shrink:0}
+.clip-voice-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clip>.voice-add{grid-column:1;grid-row:1 / span 2}
+.sentence-top{flex-wrap:wrap}
+.voice-add{width:36px;height:36px;padding:0;display:grid;place-items:center;align-self:start;border:1px dashed var(--accent-border);background:var(--accent-subtle);color:var(--accent-text);font-size:25px;line-height:1}
+.voice-add:hover:not(:disabled){border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 3px #b6f35a12}
+.picker-sources{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.picker-sources button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:48px}
+.picker-sources button.active,.picker-tabs button.active{border-color:var(--accent-border);background:var(--accent-soft);color:var(--accent-text)}
+.picker-secondary{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.picker-secondary .picker-tabs{margin:0}.picker-secondary #picker-refresh{margin-left:auto}
+.picker-source-caption{font-size:11px;color:var(--muted);margin:8px 0}
+
 /* 保存和提醒采用用户指定的黄橙色，主要配音操作继续使用亮绿色。 */
 :root{--save:#f2ad50;--save-hover:#ffc570;--warning:#edb564;--warning-bg:#33291b}
 button.save-action{background:var(--save);border-color:var(--save);color:#291a0b;font-weight:600}button.save-action:hover:not(:disabled){background:var(--save-hover);border-color:var(--save-hover);color:#291a0b;box-shadow:0 0 0 3px #f2ad5016}button.save-action:focus-visible{outline-color:#ffdaa1}

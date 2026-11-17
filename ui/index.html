@@ -6,7 +6,7 @@
 <header class="topbar"><div class="brand"><span class="logo">EZ</span><b>声音工作室</b></div><span class="edition">0.5.1</span><div class="top-actions"><span id="connection" class="connection">正在连接达芬奇</span><button id="output-open" title="打开声音输出目录">输出文件</button><button id="settings-open" title="API 配置与输出目录">设置</button></div></header>
 <div id="demo-banner" hidden>界面预览 · 示例数据，不会上传声音或产生用量</div>
 <div class="context-band"><b id="project-name">等待达芬奇</b><span>／</span><span id="timeline-name">打开工程与时间线</span><code id="head">--:--:--:--</code><button id="refresh-context" class="icon-button" aria-label="刷新时间线" title="刷新时间线">↻</button></div>
-<div class="workspace">
+<div class="workspace source-only">
 <aside class="sidebar"><div class="section-label"><b>处理片段</b><span id="clip-count">0</span></div>
 <button id="add-playhead" class="secondary full">＋ 播放头片段</button>
 <button id="timelines-open" class="timeline-picker full">当前时间线 ▾</button>
@@ -14,10 +14,11 @@
 <label class="field"><span>音轨</span><select id="track"><option value="">全部音轨</option></select></label>
 <div class="filter"><select id="color-filter" aria-label="片段颜色"><option value="">所有颜色</option><option value="Orange">橙色</option><option value="Apricot">杏色</option><option value="Yellow">黄色</option><option value="Lime">青柠</option><option value="Olive">橄榄</option><option value="Green">绿色</option><option value="Teal">青色</option><option value="Navy">藏蓝</option><option value="Blue">蓝色</option><option value="Purple">紫色</option><option value="Violet">紫罗兰</option><option value="Pink">粉色</option><option value="Tan">棕色</option><option value="Beige">米色</option><option value="Brown">褐色</option><option value="Chocolate">巧克力</option><option value="__none__">无颜色</option></select><button id="scan">添加</button></div><small id="source-caption">读取播放头所在的声音片段</small>
 <div id="clips" class="clip-list"></div>
+<div id="source-activity" class="source-activity" hidden><span id="source-activity-text" role="status"></span><button id="source-cancel" class="text-button" title="停止后台取音与生成任务">停止</button></div>
 <details class="history"><summary>历史批次 <span id="session-count">0</span></summary><nav id="sessions" aria-label="配音批次"></nav><button id="new-session" class="text-button">新建一组片段</button></details>
 <div class="section-label library-heading"><button id="library-open" class="text-button">角色声音库 →</button></div><div id="role-list"></div>
 </aside>
-<main class="editor"><div class="editor-heading"><div><h1 id="session-title">声音工作室</h1><p id="session-subtitle"></p></div><div class="read-actions"><button id="prepare-open" class="secondary">整段换声</button><button id="analyze" class="secondary">开始分析</button></div></div>
+<main class="editor" hidden><div class="editor-heading"><div><h1 id="session-title">声音工作室</h1><p id="session-subtitle"></p></div><div class="read-actions"><button id="prepare-open" class="secondary">整段换声</button><button id="analyze" class="secondary">开始分析</button></div></div>
 <div class="voice-controls">
 <div class="voice-main"><label class="field"><span>配音方式</span><select id="voice-mode"><option value="original">原音色改台词</option><option value="reference">换成参考音色</option><option value="preset">指定平台音色</option></select></label>
 <label class="field"><span>声音引擎</span><select id="provider"><option value="runninghub">RunningHub · 声音</option><option value="volc">火山引擎</option><option value="minimax">MiniMax</option><option value="fish">Fish Audio</option><option value="eleven">ElevenLabs</option></select></label>
