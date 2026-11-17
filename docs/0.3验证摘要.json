@@ -2,8 +2,8 @@
   "version": "0.3.0",
   "date": "2026-11-17",
   "theme": {
-    "accent": "#B44FFF",
-    "source": "用户现有项目主题样式"
+    "accent": "#B6F35A",
+    "source": "用户明确指定亮绿色；此色值为实现选择"
   },
   "tests": {
     "backend": {
