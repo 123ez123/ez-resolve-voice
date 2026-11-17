@@ -7,6 +7,7 @@ async function setup(page,count=6){await page.addInitScript(({count})=>{
   window.calls=[];let listener=()=>{};
   window.ez={onState:fn=>listener=fn,request:async(method,p)=>{window.calls.push({method,p});
     if(method==='state')return state;
+ if(method==='setWorkspaceExpanded')return {expanded:p.expanded};
     if(method==='context')return {project:'测试',projectId:'p',timeline:'第一场',timelineId:'t1',timecode:'01:00:00:00',tracks:[{index:1,name:'角色A',count},{index:2,name:'角色B',count:0}]};
     if(method==='timelines')return [{id:'t1',name:'第一场',audioTracks:2,current:true},{id:'t2',name:'第二场',audioTracks:2}];
     if(method==='voices')return [{id:'zh_female_vv_uranus_bigtts',name:'Vivi'}];

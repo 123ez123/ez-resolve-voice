@@ -1,7 +1,25 @@
 const {test,expect}=require('@playwright/test');
 const {setup}=require('./fixtures.cjs');
 
-// Cinema-004：只编写回归用例；按用户要求，本轮不运行。
+test('可自由展开收起，收起后保留台词和声音设置，窄窗设置面板不溢出',async({page})=>{
+ await setup(page);await page.locator('[data-text="r"]').fill('收起后仍保留');await page.locator('#emotion').click();
+ await page.locator('#workspace-toggle').click();await expect(page.locator('.editor')).toBeHidden();
+ await expect(page.locator('#workspace-toggle')).toHaveAttribute('aria-expanded','false');
+ await page.setViewportSize({width:420,height:780});
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.evaluate(()=>ez.request('configure',{}));await expect(page.locator('.editor')).toBeHidden();
+ await page.locator('#settings-open').click();expect(await page.locator('#settings-dialog').evaluate(d=>d.scrollWidth<=d.clientWidth)).toBe(true);await page.keyboard.press('Escape');
+ await page.locator('#workspace-toggle').click();await page.setViewportSize({width:1380,height:900});
+ await expect(page.locator('[data-text="r"]')).toHaveValue('收起后仍保留');await expect(page.locator('#emotion')).toHaveAttribute('aria-checked','true');
+ expect(await page.evaluate(()=>calls.filter(c=>c.method==='setWorkspaceExpanded').map(c=>c.p.expanded))).toEqual([true,false,true]);
+});
+
+test('尚未取音也能手动展开；重新收起不会自动打开历史',async({page})=>{
+ await setup(page,{openSession:false});await page.locator('#workspace-toggle').click();await expect(page.locator('.editor')).toBeVisible();await expect(page.locator('.sentence')).toHaveCount(0);
+ await page.locator('#workspace-toggle').click();await expect(page.locator('.editor')).toBeHidden();await expect(page.locator('#clips .clip')).toHaveCount(0);
+});
+
+// Cinema-004：覆盖首屏、颜色批次隔离与片段身份；结果记录在本轮验收文档。
 test('有历史也先显示侧栏；状态推送不展开，主动选入声音后才显示编辑区',async({page})=>{
  await setup(page,{openSession:false});
  await expect(page.locator('#add-playhead')).toBeVisible();

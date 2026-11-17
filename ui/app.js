@@ -6,7 +6,7 @@ function icon(name){return `<svg viewBox="0 0 24 24" fill="none" stroke="current
 document.querySelectorAll('[data-icon]').forEach(x=>x.outerHTML=icon(x.dataset.icon));
 const demo=!window.ez;
 let state={sessions:[],jobs:[],roles:[],credentials:{},settings:{},catalog:{}},sessionId=null,mode='playhead',currentRole=null,voices=[],settingTab='asr',draftKeys={},draftSettings={},toastTimer,context;
-const takeChoice=new Map();let rowInteraction=false,activeAudioKey='',playRequest=0,selectionAnchor=null,sourceBusy=false;let timelineSelection=[],activeClipId=null,pickerTarget=null,pickerClipId=null,pickerMode='timeline',pickerChoices=[];
+const takeChoice=new Map();let rowInteraction=false,activeAudioKey='',playRequest=0,selectionAnchor=null,sourceBusy=false,workspaceExpanded=false,layoutBusy=false;let timelineSelection=[],activeClipId=null,pickerTarget=null,pickerClipId=null,pickerMode='timeline',pickerChoices=[];
 const providerNames={runninghub:'RunningHub · 声音',volc:'火山引擎',minimax:'MiniMax',fish:'Fish Audio',eleven:'ElevenLabs'};
 const eventNames={whole:'整段表演',breath:'呼吸／喘息',cough:'咳嗽',effort:'哭笑／用力声'};
 const models={runninghub:'indextts2',volc:'seed-tts-2.0',minimax:'speech-2.8-hd',fish:'s2.1-pro',eleven:'eleven_multilingual_v2'};
@@ -34,11 +34,15 @@ function sessionSummary(s){
 }
 function render(){
   // 历史只在用户主动打开时显示；后台状态推送也不能把首屏重新展开。
-  const s=session(),hasSource=!!s?.clips.length;
-  document.querySelector('.editor').hidden=!hasSource;
+  const s=session();
+  document.querySelector('.editor').hidden=!workspaceExpanded;
   document.querySelector('.editor').inert=sourceBusy;
   $('clips').inert=sourceBusy;
-  document.querySelector('.workspace').classList.toggle('source-only',!hasSource);
+  document.querySelector('.workspace').classList.toggle('source-only',!workspaceExpanded);
+  document.body.classList.toggle('compact',!workspaceExpanded);
+  $('workspace-toggle').textContent=workspaceExpanded?'收起 ‹':'展开工作区 ›';
+  $('workspace-toggle').setAttribute('aria-expanded',String(workspaceExpanded));
+  $('workspace-toggle').disabled=sourceBusy||layoutBusy;
   $('session-count').textContent=state.sessions.length;
   $('sessions').innerHTML=state.sessions.map(s=>`<button class="session-item ${s.id===sessionId?'active':''}" data-session="${esc(s.id)}"><b>${esc(s.name)}</b><small>${esc(sessionSummary(s))}</small></button>`).join('')||'<p class="muted empty-side">读取声音后，批次会保存在这里。</p>';
   $('role-list').innerHTML=state.roles.slice(0,4).map(r=>`<button class="role-pill" data-role="${esc(r.id)}"><span class="role-dot">${esc(r.name.slice(0,1))}</span>${esc(r.name)}</button>`).join('')||'<p class="muted empty-side">保存角色，下次直接使用。</p>';
@@ -50,7 +54,7 @@ function render(){
   if(op){$('operation-text').textContent=(op.kind==='fill'?'正在回填':op.kind==='mute'?'正在更新原声':op.kind==='translate'?'正在翻译':op.kind==='performance'?'正在读取整段表演':'正在取音与识别')+` · ${op.done} / ${op.total}`;$('progress').value=100*op.done/op.total;}
   else if(running.length){$('operation-text').textContent=`正在生成 · 剩余 ${running.length} 句`;$('progress').removeAttribute('value');}
   // 编辑区收起后，后台任务仍要能看见和停止，避免用户误以为已经取消。
-  $('source-activity').hidden=hasSource||(!op&&!running.length);
+  $('source-activity').hidden=workspaceExpanded||(!op&&!running.length);
   $('source-activity-text').textContent=$('operation-text').textContent;
   document.querySelectorAll('#scan,#add-playhead,#new-session,[data-session],#track,#color-filter,[data-mode],#timelines-open,#refresh-context,#library-open,[data-role]').forEach(b=>b.disabled=sourceBusy);
   $('clip-errors').innerHTML=(s?.clips||[]).filter(c=>c.error||c.performanceError).map(c=>`<p>${esc(c.binding.name)}：${esc(c.performanceError||c.error)}</p>`).join('');
@@ -168,6 +172,16 @@ async function changeSource(fn){
     await flushEdits();render();await fn();
   }finally{sourceBusy=false;render();}
 }
+async function setWorkspaceExpanded(expanded){
+  if(layoutBusy||expanded===workspaceExpanded)return;
+  layoutBusy=true;
+  try{
+    await flushEdits();
+    await request('setWorkspaceExpanded',{expanded});
+    workspaceExpanded=expanded;render();
+  }finally{layoutBusy=false;render();}
+}
+bind('workspace-toggle',()=>setWorkspaceExpanded(!workspaceExpanded));
 async function activateSession(id,{resetVoice=false}={}){
   if(id&&!state.sessions.some(s=>s.id===id))throw Error('找不到该历史批次，请重新打开');
   playRequest++;$('audio').pause();$('player').hidden=true;activeAudioKey='';
@@ -177,7 +191,7 @@ async function activateSession(id,{resetVoice=false}={}){
   if(selected().length&&selected().every(r=>r.kind==='performance')){
     $('provider').value='runninghub';await changeProvider();$('model').value='convert';$('voice-mode').value='reference';syncVoiceMode();
   }
-  render();
+  await setWorkspaceExpanded(!!session()?.clips.length);render();
 }
 async function scan(forceMode){
   return changeSource(async()=>{
@@ -475,6 +489,7 @@ document.addEventListener('keydown',e=>{
 });
 
 async function demoRequest(method,p={}){
+  if(method==='setWorkspaceExpanded')return {expanded:p.expanded};
   if(method==='state')return state;
   if(method==='context')return {project:'山海之间 · 第三集',timeline:'EP03_SC12_对白精修',timecode:'01:00:12:08',tracks:[{index:1,name:'林舟 · 原声',count:3},{index:2,name:'阿遥 · 原声',count:2}]};
   if(method==='applyVoice'){for(const row of state.sessions[0].rows)if(p.rowIds.includes(row.id)){row.overrides={...p.options};row.revision++;}render();return {count:p.rowIds.length};}

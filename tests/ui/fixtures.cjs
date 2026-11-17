@@ -11,6 +11,7 @@ async function setup(page,{whole=false,openSession=true}={}){
  window.calls=[];window.testState=state;let listener=()=>{};
  window.ez={filePath:f=>'/test/'+f.name,onState:f=>listener=f,request:async(method,p={})=>{calls.push({method,p});const target=state.sessions.find(s=>s.id===p.sessionId)||state.sessions[0];
  if(method==='state')return state;
+ if(method==='setWorkspaceExpanded')return {expanded:p.expanded};
  if(method==='scan'){
   if(window.deferScan)await new Promise(resolve=>window.finishScan=resolve);
   if(window.failScan)throw Error('该颜色没有可读取的片段');

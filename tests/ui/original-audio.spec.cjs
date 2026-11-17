@@ -3,6 +3,8 @@ const {setup}=require('./fixtures.cjs');
 
 async function emptyClip(page,{legacy=false,mixed=false}={}){
   await setup(page);
+  // 此组验证试听切换，不验证自然结束；200ms 夹具在慢机器上会先播完。
+  await page.locator('#audio').evaluate(a=>a.loop=true);
   await page.evaluate(({legacy,mixed})=>{
     const s=testState.sessions[0],c=s.clips[0];c.sourceFile='/full-original.wav';
     c[legacy?'silence':'noTranscript']=true;s.rows=mixed?s.rows:[];
@@ -47,4 +49,13 @@ test('快速切换试听时迟到的完整原声请求不能覆盖后来选择�
   await expect.poll(()=>page.evaluate(()=>calls.filter(c=>c.method==='audio'&&c.p.clipId).length)).toBe(1);
   await expect(page.locator('#player-label')).toContainText('新声');
   await expect(page.locator('[data-listen-clip="empty"]')).toHaveAttribute('aria-pressed','false');
+});
+
+test('试听自然结束后原声按钮恢复，播放器不再显示播放中',async({page})=>{
+  await setup(page);
+  await page.locator('#audio').evaluate(a=>{a.loop=false;a.addEventListener('ended',()=>window.audioEnded=true,{once:true});});
+  await page.locator('[data-listen="source"]').first().click();
+  await expect.poll(()=>page.evaluate(()=>window.audioEnded)).toBe(true);
+  await expect(page.locator('[data-listen="source"]').first()).toHaveAttribute('aria-pressed','false');
+  await expect(page.locator('#player')).not.toHaveClass(/playing/);
 });

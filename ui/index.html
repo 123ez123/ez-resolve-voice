@@ -2,8 +2,8 @@
 <html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' ez-audio: blob:; connect-src 'self' ez-audio:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>EZ Voice · 角色配音</title><link rel="stylesheet" href="style.css"></head>
-<body>
-<header class="topbar"><div class="brand"><span class="logo">EZ</span><b>声音工作室</b></div><span class="edition">0.5.1</span><div class="top-actions"><span id="connection" class="connection">正在连接达芬奇</span><button id="output-open" title="打开声音输出目录">输出文件</button><button id="settings-open" title="API 配置与输出目录">设置</button></div></header>
+<body class="compact">
+<header class="topbar"><div class="brand"><span class="logo">EZ</span><b>声音工作室</b></div><span class="edition">0.5.2</span><div class="top-actions"><span id="connection" class="connection">正在连接达芬奇</span><button id="output-open" title="打开声音输出目录">输出文件</button><button id="settings-open" title="API 配置与输出目录">设置</button><button id="workspace-toggle" aria-expanded="false" aria-controls="workbench" title="展开或收起配音工作区">展开工作区 ›</button></div></header>
 <div id="demo-banner" hidden>界面预览 · 示例数据，不会上传声音或产生用量</div>
 <div class="context-band"><b id="project-name">等待达芬奇</b><span>／</span><span id="timeline-name">打开工程与时间线</span><code id="head">--:--:--:--</code><button id="refresh-context" class="icon-button" aria-label="刷新时间线" title="刷新时间线">↻</button></div>
 <div class="workspace source-only">
@@ -18,7 +18,7 @@
 <details class="history"><summary>历史批次 <span id="session-count">0</span></summary><nav id="sessions" aria-label="配音批次"></nav><button id="new-session" class="text-button">新建一组片段</button></details>
 <div class="section-label library-heading"><button id="library-open" class="text-button">角色声音库 →</button></div><div id="role-list"></div>
 </aside>
-<main class="editor" hidden><div class="editor-heading"><div><h1 id="session-title">声音工作室</h1><p id="session-subtitle"></p></div><div class="read-actions"><button id="prepare-open" class="secondary">整段换声</button><button id="analyze" class="secondary">开始分析</button></div></div>
+<main id="workbench" class="editor" hidden><div class="editor-heading"><div><h1 id="session-title">声音工作室</h1><p id="session-subtitle"></p></div><div class="read-actions"><button id="prepare-open" class="secondary">整段换声</button><button id="analyze" class="secondary">开始分析</button></div></div>
 <div class="voice-controls">
 <div class="voice-main"><label class="field"><span>配音方式</span><select id="voice-mode"><option value="original">原音色改台词</option><option value="reference">换成参考音色</option><option value="preset">指定平台音色</option></select></label>
 <label class="field"><span>声音引擎</span><select id="provider"><option value="runninghub">RunningHub · 声音</option><option value="volc">火山引擎</option><option value="minimax">MiniMax</option><option value="fish">Fish Audio</option><option value="eleven">ElevenLabs</option></select></label>

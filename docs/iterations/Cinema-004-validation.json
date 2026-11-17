@@ -1,31 +1,165 @@
 {
-  "date": "2026-11-17",
+  "date": "2026-11-18",
   "iteration": "Cinema-004",
-  "status": "draft_unverified",
+  "status": "validated_with_limits",
   "baseline": "99a632d3a4fd62c1c76e4c29ad499acafd6c4101",
-  "releaseVersion": "0.5.1",
-  "userConstraint": "用户正在导出达芬奇工程，明确要求先修改、先不做测试",
+  "draftBaseline": "6e047aee6370362b8333c74a209c7851e04e9401",
+  "releaseVersion": "0.5.2",
+  "userAuthorization": "用户已完成导出，要求安装及真实回归；补充窗口必须可自由展开和收起",
   "validation": {
-    "syntax": "not_run",
-    "backend": "not_run",
-    "ui": "not_run",
-    "nativeResolve": "not_run",
-    "cloud": "not_run",
-    "humanListening": "not_run"
+    "syntax": {
+      "passed": 62
+    },
+    "backend": {
+      "passed": 70,
+      "failed": 0
+    },
+    "ui": {
+      "passed": 51,
+      "failed": 0,
+      "workers": 2,
+      "durationSecondsApprox": 180
+    },
+    "nativeResolve": {
+      "version": "Studio 21.2",
+      "project": "声音测试",
+      "compactWindow": {
+        "width": 420,
+        "height": 780,
+        "physicallyResized": true
+      },
+      "manualEmptyExpandCollapse": true,
+      "importAutomaticallyExpands": true,
+      "collapseWithClipsRetainsBatch": true,
+      "colorImportCurrentTimeline": {
+        "orange": 2,
+        "blue": 7,
+        "separateBatches": true
+      },
+      "leftClipVoice": {
+        "timeline": true,
+        "localFile": true,
+        "otherClipsUnchanged": true
+      },
+      "emotionSwitchToggled": true,
+      "crossTimelineColor": {
+        "timelines": 2,
+        "blue": 8,
+        "orange": 4
+      },
+      "asrRowsInClip": 5,
+      "fill": {
+        "track": 11,
+        "startFrame": 93020,
+        "lengthFrames": 154,
+        "duplicatePrevented": true,
+        "originalSourceClipsUnchanged": 12,
+        "playheadRestored": true
+      },
+      "userWorkspaceUnchangedDuringIsolatedCloudTest": true
+    },
+    "cloud": {
+      "service": "RunningHub 国内声音工作流 + 火山识别",
+      "completedGenerations": 3,
+      "cases": [
+        {
+          "case": "真实配音 reference-on",
+          "seconds": 2.32,
+          "transcriptMatched": true,
+          "referenceCorrect": true,
+          "emotion": true
+        },
+        {
+          "case": "真实配音 original-off",
+          "seconds": 3.2,
+          "transcriptMatched": true,
+          "referenceCorrect": true,
+          "emotion": false
+        },
+        {
+          "case": "真实配音 original-on",
+          "seconds": 2.84,
+          "transcriptMatched": true,
+          "referenceCorrect": true,
+          "emotion": true
+        }
+      ],
+      "resubmissionPrevented": true
+    },
+    "humanListening": "not_performed"
   },
-  "preparedRegressionCases": {
-    "ui": 8,
-    "backend": 5,
-    "executionStatus": "not_run"
+  "uiDataProtection": {
+    "sessions": {
+      "before": 6,
+      "after": 9,
+      "originalRecordsUnchanged": true
+    },
+    "jobs": {
+      "before": 17,
+      "after": 17,
+      "originalRecordsUnchanged": true
+    },
+    "roles": {
+      "before": 2,
+      "after": 3,
+      "originalRecordsUnchanged": true
+    }
   },
-  "installation": "not_performed",
-  "packaging": "not_performed",
-  "userData": "not_accessed_or_modified",
-  "githubCI": "skip_requested_via_commit_message",
+  "firstPassFindings": [
+    "0.2 秒试听夹具在断言前自然结束：切换测试改为循环播放，另加自然结束状态断言；未证明产品播放故障",
+    "四 worker 与真机任务同时运行时两项录音测试 30 秒超时；相同断言在两 worker 全量通过，配置固定两 worker，未放宽超时"
+  ],
+  "localEvidence": [
+    "artifacts/cinema-004/syntax-final.log",
+    "artifacts/cinema-004/backend-final.log",
+    "artifacts/cinema-004/ui-final.log",
+    "artifacts/cinema-004/native.json",
+    "artifacts/cinema-004/ui-data-protection.json"
+  ],
   "limits": [
-    "源码与测试用例均尚未运行验证",
-    "不引用上一轮测试结果作为本轮通过依据",
-    "尚未对实际窗口布局、声音与回填做验收",
-    "无新安装包，旧版仍在本机使用"
-  ]
+    "Windows 真机未验",
+    "音色与情绪电影级听感需要结合画面人工评审，ASR 一致不等于表演保真",
+    "MiniMax/Fish/ElevenLabs 真实账号及火山 S_ 槽位本轮未验",
+    "未做商业签名、公证或长期压力测试",
+    "Novice-Audit-001 中其他未解决事项仍保留"
+  ],
+  "rollback": {
+    "code": "cinema-iteration-003",
+    "draft": "cinema-iteration-004-draft",
+    "userDataBackup": "artifacts/cinema-004/backup/workspace.json",
+    "oldPackagesRetained": "0.5.1 macOS / Windows"
+  },
+  "packaging": [
+    {
+      "platform": "macOS",
+      "file": "EZ-Voice-0.5.2-macOS.zip",
+      "sha256": "6ee14dae860f7cd0033773fbd3b06ac7eb7c8b70ef344ca0ec1c7a075a5f6326",
+      "MB": 92
+    },
+    {
+      "platform": "Windows",
+      "file": "EZ-Voice-0.5.2-Windows.zip",
+      "sha256": "02b783da3abbddaf5434a00e4e572ad89a36f39b7d63c9e942abf8afefe107b4",
+      "MB": 48
+    }
+  ],
+  "installation": {
+    "platform": "macOS Apple Silicon",
+    "version": "0.5.2",
+    "oneClickEntryExecuted": true,
+    "entry": "dist/EZ-Voice-0.5.2-macOS/安装 EZ Voice.command",
+    "scriptMenuLaunchObserved": true,
+    "connected": true,
+    "installedFilesMatched": 31,
+    "launcherMatched": true,
+    "backup": "/Library/Application Support/Blackmagic Design/DaVinci Resolve/EZ Voice Backups/com.ez.voice-1794933028792"
+  },
+  "secretAudit": {
+    "date": "2026-11-17T16:31:25.290Z",
+    "configuredSecrets": 3,
+    "scannedFiles": 188,
+    "credentialValueMatches": 0,
+    "ok": true
+  },
+  "githubCI": "本地通过；远端检查以本轮提交的 GitHub Actions 结果为准"
 }

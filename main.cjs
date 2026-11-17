@@ -1,4 +1,4 @@
-const {app,BrowserWindow,ipcMain,dialog,safeStorage,protocol,net,shell,systemPreferences}=require('electron');
+const {app,BrowserWindow,ipcMain,dialog,safeStorage,protocol,net,shell,systemPreferences,screen}=require('electron');
 const path=require('node:path');
 const fs=require('node:fs');
 const {pathToFileURL}=require('node:url');
@@ -9,6 +9,7 @@ const {ResolveBridge}=require('./lib/resolve.cjs');
 const {LuaClient}=require('./lib/lua-client.cjs');
 const {MicrophoneGate}=require('./lib/microphone.cjs');
 const {providerLink}=require('./lib/provider-links.cjs');
+const {WorkspaceWindow}=require('./lib/workspace-window.cjs');
 protocol.registerSchemesAsPrivileged([{scheme:'ez-audio',privileges:{standard:true,secure:true,stream:true,supportFetchAPI:true}}]);
 app.setName('EZ Voice');
 app.setPath('userData',path.join(app.getPath('appData'),'EZ Voice','browser'));
@@ -42,7 +43,8 @@ if(primary)app.whenReady().then(async()=>{
   }catch(e){connectionError=e.message;fs.writeFileSync(path.join(dir,'connection-status.json'),JSON.stringify({time:new Date().toISOString(),error:connectionError}));}
   engine=new Engine({dir,vault,bridge,media:new Media(binary('ffmpeg'),binary('ffprobe')),defaultOutputDirectory:path.join(app.getPath('documents'),'EZ Voice','配音输出')});
   const uiURL=pathToFileURL(path.join(__dirname,'ui/index.html')).href;
-  window=new BrowserWindow({title:'EZ Voice · 角色配音',width:1380,height:880,minWidth:900,minHeight:640,backgroundColor:'#111318',show:false,autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,sandbox:true,nodeIntegration:false,webSecurity:true}});
+  window=new BrowserWindow({title:'EZ Voice · 角色配音',width:420,height:Math.min(780,screen.getPrimaryDisplay().workArea.height),minWidth:360,minHeight:560,backgroundColor:'#111318',show:false,autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,sandbox:true,nodeIntegration:false,webSecurity:true}});
+  const workspaceWindow=new WorkspaceWindow(window,screen);
   window.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   window.webContents.on('will-navigate',(event,url)=>{if(url!==uiURL)event.preventDefault();});
   const microphone=new MicrophoneGate(window.webContents,uiURL);
@@ -56,6 +58,7 @@ if(primary)app.whenReady().then(async()=>{
     return net.fetch(pathToFileURL(file).href,{headers:request.headers});
   });
   const handlers={
+    setWorkspaceExpanded:p=>workspaceWindow.setExpanded(p.expanded),
     prepareRecording:async()=>{
       if(process.platform==='darwin'&&!await systemPreferences.askForMediaAccess('microphone'))throw Error('麦克风权限未开启：在系统设置 → 隐私与安全性 → 麦克风中允许 Electron / 达芬奇，然后重开插件');
       microphone.arm();return {ready:true};
