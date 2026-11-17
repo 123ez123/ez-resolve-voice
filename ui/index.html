@@ -3,7 +3,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' ez-audio: blob:; connect-src 'self' ez-audio:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>EZ Voice · 角色配音</title><link rel="stylesheet" href="style.css"></head>
 <body>
-<header class="topbar"><div class="brand"><span class="logo">EZ</span><b>声音工作室</b></div><span class="edition">0.5</span><div class="top-actions"><span id="connection" class="connection">正在连接达芬奇</span><button id="output-open" title="打开声音输出目录">输出文件</button><button id="settings-open" title="API 配置与输出目录">设置</button></div></header>
+<header class="topbar"><div class="brand"><span class="logo">EZ</span><b>声音工作室</b></div><span class="edition">0.5.1</span><div class="top-actions"><span id="connection" class="connection">正在连接达芬奇</span><button id="output-open" title="打开声音输出目录">输出文件</button><button id="settings-open" title="API 配置与输出目录">设置</button></div></header>
 <div id="demo-banner" hidden>界面预览 · 示例数据，不会上传声音或产生用量</div>
 <div class="context-band"><b id="project-name">等待达芬奇</b><span>／</span><span id="timeline-name">打开工程与时间线</span><code id="head">--:--:--:--</code><button id="refresh-context" class="icon-button" aria-label="刷新时间线" title="刷新时间线">↻</button></div>
 <div class="workspace">
@@ -19,13 +19,13 @@
 </aside>
 <main class="editor"><div class="editor-heading"><div><h1 id="session-title">声音工作室</h1><p id="session-subtitle"></p></div><div class="read-actions"><button id="prepare-open" class="secondary">整段换声</button><button id="analyze" class="secondary">开始分析</button></div></div>
 <div class="voice-controls">
-<div class="voice-main"><label class="field"><span>配音方式</span><select id="voice-mode"><option value="preset">指定平台音色</option><option value="original">原音色改台词</option><option value="reference">换成参考音色</option></select></label>
-<label class="field"><span>声音引擎</span><select id="provider"><option value="volc">火山引擎 · 默认</option><option value="runninghub">RunningHub · 声音</option><option value="minimax">MiniMax</option><option value="fish">Fish Audio</option><option value="eleven">ElevenLabs</option></select></label>
+<div class="voice-main"><label class="field"><span>配音方式</span><select id="voice-mode"><option value="original">原音色改台词</option><option value="reference">换成参考音色</option><option value="preset">指定平台音色</option></select></label>
+<label class="field"><span>声音引擎</span><select id="provider"><option value="runninghub">RunningHub · 声音</option><option value="volc">火山引擎</option><option value="minimax">MiniMax</option><option value="fish">Fish Audio</option><option value="eleven">ElevenLabs</option></select></label>
 <label class="field preset-voice"><span>音色 <button id="refresh-voices" class="text-button">刷新</button></span><select id="voice-select"><option value="zh_female_vv_uranus_bigtts">Vivi · 自然女声</option><option value="custom">输入音色 ID…</option></select></label>
 <button id="pick-reference" class="reference-pick" title="从时间线、媒体池或本地文件拾取音色"><span data-icon="mic"></span><span id="voice-name">拾取参考音色</span><span>▾</span></button>
 <div class="switch-line"><label for="emotion">参考原声情绪</label><button id="emotion" role="switch" aria-checked="false" aria-label="参考原声情绪" class="switch"><i></i></button></div>
 </div>
-<div class="voice-sub" id="voice-sub"><span id="provider-status"></span><span id="emotion-note" class="help"></span><button id="emotion-help" class="text-button">设置情绪</button><details id="voice-more"><summary>更多设置</summary><div class="advanced-grid">
+<div class="voice-sub" id="voice-sub"><span id="provider-status"></span><span id="emotion-note" class="help"></span><button id="emotion-original" class="text-button" hidden>用原音色跟随</button><button id="emotion-help" class="text-button">设置情绪</button><details id="voice-more"><summary>更多设置</summary><div class="advanced-grid">
 <label class="field" id="voice-id-field" hidden><span>音色 ID</span><input id="voice-id" placeholder="粘贴平台音色 ID" autocomplete="off"></label>
 <label class="field" id="model-field"><span>声音模型</span><select id="model"><option value="seed-tts-2.0">seed-tts-2.0</option></select></label>
 <label class="field" id="instruction-field"><span>表演提示</span><input id="instruction" placeholder="例如：克制的愤怒"></label>

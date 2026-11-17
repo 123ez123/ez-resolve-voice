@@ -12,7 +12,7 @@ async function fakeMic(page){
   });
 }
 test('逐句真实 MediaRecorder 录制、试听、重录、保存；原词与角色库保持独立',async({page})=>{
-  await fakeMic(page);await setup(page);await page.locator('[data-record="r"]').click();expect(await page.evaluate(()=>micRequests)).toBe(0);
+  await fakeMic(page);await setup(page);await page.locator('#provider').selectOption('volc');await page.locator('[data-record="r"]').click();expect(await page.evaluate(()=>micRequests)).toBe(0);
   await page.locator('#record-device').selectOption('test-mic');await page.locator('#record-start').click();await expect(page.locator('#record-stop')).toBeEnabled();
   await expect(page.locator('#record-time')).toHaveText('00:01');await page.locator('#record-stop').click();await expect(page.locator('#record-save')).toBeEnabled();await expect(page.locator('#record-preview')).toBeVisible();
   expect(await page.evaluate(()=>micTracks.every(t=>t.readyState==='ended'))).toBe(true);expect(await page.evaluate(()=>micConstraints.video)).toBe(false);
@@ -37,7 +37,7 @@ test('七家设置都有小密钥入口，地区按未保存的选择跳转，�
   const calls=await page.evaluate(()=>window.calls.filter(x=>x.method==='openProviderKey'));expect(calls).toHaveLength(7);expect(calls[0].p.site).toBe('international');expect(calls[4].p.region).toBe('cn');expect(JSON.stringify(calls)).not.toContain('local-unsaved-example');expect(await page.evaluate(()=>window.calls.some(x=>x.method==='configure'))).toBe(false);
 });
 test('火山情绪入口区分文字提示与复刻样音，不声称能跟随另一份表演',async({page})=>{
-  await setup(page);await page.locator('#emotion-help').click();await expect(page.locator('#instruction')).toBeFocused();await page.locator('#instruction').fill('压抑的愤怒');await page.locator('#resource').selectOption('seed-icl-2.0');await expect(page.locator('#fidelity-field')).toBeVisible();await expect(page.locator('#instruction-field')).not.toBeVisible();await page.locator('#tone-fidelity').selectOption('true');await page.locator('#provider').selectOption('minimax');await page.locator('#provider').selectOption('volc');await expect(page.locator('#instruction-field')).not.toBeVisible();await expect(page.locator('#fidelity-field')).toBeVisible();await page.locator('[data-generate="r"]').click();
+  await setup(page);await page.locator('#provider').selectOption('volc');await page.locator('#emotion-help').click();await expect(page.locator('#instruction')).toBeFocused();await page.locator('#instruction').fill('压抑的愤怒');await page.locator('#resource').selectOption('seed-icl-2.0');await expect(page.locator('#fidelity-field')).toBeVisible();await expect(page.locator('#instruction-field')).not.toBeVisible();await page.locator('#tone-fidelity').selectOption('true');await page.locator('#provider').selectOption('minimax');await page.locator('#provider').selectOption('volc');await expect(page.locator('#instruction-field')).not.toBeVisible();await expect(page.locator('#fidelity-field')).toBeVisible();await page.locator('[data-generate="r"]').click();
   const p=await page.evaluate(()=>calls.find(x=>x.method==='generate').p.options);expect(p.toneFidelity).toBe(true);expect(p.instruction).toBe('');expect(p.preserveEmotion).toBe(false);
 });
 

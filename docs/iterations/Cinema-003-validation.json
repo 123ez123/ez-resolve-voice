@@ -1,0 +1,109 @@
+{
+  "date": "2026-11-17",
+  "version": "0.5.1",
+  "baseline": "8a8da85830d5e5464e2a07a71e8bc6a322b99057",
+  "regression": {
+    "syntaxFiles": 57,
+    "backendPassed": 62,
+    "uiPassed": 40,
+    "newUICases": 7,
+    "failed": 0
+  },
+  "nativeUI": {
+    "scriptMenuStarted": true,
+    "defaultOriginalVoice": true,
+    "emotionOffOnOffOn": true,
+    "existingVoiceNotice": true,
+    "comparisonPlayedToEnd": true,
+    "humanVoiceEmotionListening": false
+  },
+  "cloud": {
+    "provider": "runninghub",
+    "site": "cn",
+    "generationJobs": 2,
+    "recognitionRequests": 2,
+    "audioChecks": {
+      "results": [
+        {
+          "emotion": false,
+          "originalReference": true,
+          "changedWords": true,
+          "protocolBranchCorrect": true,
+          "audioDuration": 7.2,
+          "expectedChars": 16,
+          "recognizedChars": 16,
+          "transcriptExact": true,
+          "humanTimbreEmotionReview": false
+        },
+        {
+          "emotion": true,
+          "originalReference": true,
+          "changedWords": true,
+          "protocolBranchCorrect": true,
+          "audioDuration": 6.28,
+          "expectedChars": 16,
+          "recognizedChars": 16,
+          "transcriptExact": true,
+          "humanTimbreEmotionReview": false
+        }
+      ],
+      "oldVersionsPreserved": true,
+      "notes": "自动转写核对不等于音色或情绪的人工听审；转写不同需保留原结果核对"
+    }
+  },
+  "timeline": {
+    "startFrame": 93020,
+    "frames": 157,
+    "fps": 25,
+    "track": 10,
+    "repeatFillDuplicate": true,
+    "outputCountAtPosition": 1,
+    "sourceUnchanged": true,
+    "sourceEnabled": true,
+    "playheadRestored": true
+  },
+  "userData": {
+    "existingWordsAndOverridesPreserved": true,
+    "existingGeneratedVersionsPreserved": true,
+    "newVersions": 2,
+    "privateBackupExists": true,
+    "onlyTestRowSelectedAtEnd": true
+  },
+  "installation": {
+    "oneClickMacInstaller": true,
+    "coreFileMatches": {
+      "main.cjs": true,
+      "preload.cjs": true,
+      "manifest.xml": true,
+      "ui/app.js": true,
+      "ui/index.html": true,
+      "lib/engine.cjs": true,
+      "package.json": true
+    },
+    "previousPluginBackupRetained": true,
+    "packages": {
+      "macOS": {
+        "file": "EZ-Voice-0.5.1-macOS.zip",
+        "sha256": "0cf09ea30095ac8ef21e1f0b3ae1d965e95654d7b4b7f0c4afc71f3ed1856b53",
+        "installedAndNativeTested": true
+      },
+      "Windows": {
+        "file": "EZ-Voice-0.5.1-Windows.zip",
+        "sha256": "f28e87120329b811bb7be7601bf16ba6c3271c007dbc78a491de87cffa5521a4",
+        "installedAndNativeTested": false
+      }
+    }
+  },
+  "limits": [
+    "不代表音色／情绪人工听审通过",
+    "Windows 真机未验",
+    "其他厂商本轮未作云端验证",
+    "Novice-Audit-001 中磁盘写入恢复及批量范围等问题仍待修复"
+  ],
+  "sensitiveDataExcluded": true,
+  "prePushSecretScan": {
+    "scannedFiles": 179,
+    "credentialValueMatches": 0,
+    "ok": true
+  }
+}

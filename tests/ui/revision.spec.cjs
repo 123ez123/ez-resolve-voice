@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test');const {setup}=require('./fixtures.cjs');
 test('不改音色只改词：选择原音色、参考情绪、点击本句生成前保存最后输入',async({page})=>{
- await setup(page);await page.locator('#voice-mode').selectOption('original');await expect(page.locator('#provider')).toHaveValue('runninghub');await expect(page.locator('#model')).toBeVisible();await page.locator('#emotion').click();
+ await setup(page);await expect(page.locator('#voice-mode')).toHaveValue('original');await expect(page.locator('#provider')).toHaveValue('runninghub');await expect(page.locator('#model')).toBeVisible();await expect(page.locator('#emotion')).toBeEnabled();await page.locator('#emotion').click();
  await page.locator('[data-text="r"]').fill('只修改这句台词');await page.locator('[data-generate="r"]').click();
  const calls=await page.evaluate(()=>window.calls),generate=calls.find(c=>c.method==='generate'),edit=calls.find(c=>c.method==='updateRow'&&c.p.text==='只修改这句台词');
  expect(edit).toBeTruthy();expect(calls.indexOf(edit)).toBeLessThan(calls.indexOf(generate));expect(generate.p.rowIds).toEqual(['r']);expect(generate.p.options).toMatchObject({provider:'runninghub',voiceMode:'original',preserveEmotion:true});

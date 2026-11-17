@@ -1,12 +1,13 @@
 const {expect}=require('@playwright/test');const fs=require('node:fs'),path=require('node:path');
 const audio=fs.readFileSync(path.join(__dirname,'../fixtures/tone.mp3'));
-async function setup(page){
+async function setup(page,{whole=false}={}){
  await page.route('**/test-audio/**',r=>r.fulfill({contentType:'audio/mpeg',body:audio}));
- await page.addInitScript(()=>{
+ await page.addInitScript(({whole})=>{
  const binding={id:'c',name:'角色测试.wav',projectId:'p',timelineId:'t',timelineName:'测试',start:90000,end:90075,fps:{n:25,d:1},trackIndex:1,trackType:'audio'};
  const row={id:'r',clipId:'c',binding,offset:0,frames:75,text:'原台词',originalText:'原台词',revision:0,selected:true,overrides:{}};
  const other={...row,id:'r2',text:'第二句',originalText:'第二句',offset:25,selected:true,overrides:{}};
  const state={sessions:[{id:'s',name:'测试',context:{project:'工程',projectId:'p',timeline:'测试'},filter:{timelineIds:['t']},clips:[{id:'c',binding,status:'ready',selected:true}],rows:[row,other]}],roles:[],jobs:[{id:'j2',sessionId:'s',rowId:'r',status:'complete',revision:0,duration:2,frames:50,params:{text:'第二版本台词',provider:'volc'},file:'/output/new.wav'},{id:'j1',sessionId:'s',rowId:'r',status:'complete',revision:0,duration:3,frames:75,params:{text:'第一版本台词',provider:'volc'},file:'/output/old.wav'}],credentials:{volc:true,runninghub:true},settings:{},outputDirectory:'/用户/配音输出',catalog:{}};
+ if(whole)state.sessions[0].rows=[{...row,kind:'performance',eventType:'whole',text:'',originalText:''}];
  window.calls=[];window.testState=state;let listener=()=>{};
  window.ez={filePath:f=>'/test/'+f.name,onState:f=>listener=f,request:async(method,p={})=>{calls.push({method,p});
  if(method==='state')return state;
@@ -30,7 +31,7 @@ async function setup(page){
  if(method==='fill')return p.jobIds.map(id=>({id,ok:true}));
  throw Error('未模拟 '+method);
  }};
- });await page.goto('/');await expect(page.locator('.sentence')).toHaveCount(2);
+ },{whole});await page.goto('/');await expect(page.locator('.sentence')).toHaveCount(whole?1:2);
 }
 
 module.exports={setup};
