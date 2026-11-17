@@ -1,0 +1,41 @@
+{
+  "iteration": "Cinema-001",
+  "recordedAt": "2026-11-17T01:30:04.517589+00:00",
+  "baseline": "d1c478aa6e9dd8b8da325bc6b46d3322e2da19a0",
+  "backend": {
+    "passed": 54,
+    "failed": 0,
+    "skipped": 0
+  },
+  "ui": {
+    "passed": 30,
+    "failed": 0
+  },
+  "targetedUi": {
+    "initialFailed": 3,
+    "reason": "测试未展开历史批次列表，未到达功能断言",
+    "fixedPassed": 3
+  },
+  "syntaxFiles": 50,
+  "visualReview": "实际浏览器截图已查看",
+  "notRun": [
+    "本轮达芬奇原生窗口",
+    "Windows 真机",
+    "新增云端模型",
+    "真人表演听测"
+  ],
+  "runtimeFilesSha256": {
+    "lib/engine.cjs": "76ce50b73c49b0e1afbc45835fe8709a5a4ca616be6ddf3e0d0a6d991abb0917",
+    "ui/app.js": "bd8824d029a2ffe3bf95aba22b5ef31703243d4bfa9d4d554b3491634c9a7bef",
+    "ui/style.css": "60b17cc966ea7934045c4cc86c7c67224cf4a36363417ce53532ba802595de26",
+    "tests/original-audio.test.cjs": "49f8dce242282003836b9b546b3141edd867c9dc525f4ac37980e6afa15e7f18",
+    "tests/ui/original-audio.spec.cjs": "45ba4d13d1f055b9f46bcaf6a4eb055d2d598059e1939b81485509e5a207b4b7"
+  },
+  "evidenceSha256": {
+    "artifacts/cinema-001-backend.log": "a38fef4caec3ca6f092a153c32a7f13b19e04a3ad4fba75642dce8c0c081e7d0",
+    "artifacts/cinema-001-ui-targeted.log": "f5beab6879a4327b9c7bbda6307b2e8be1c62b857f805a8bf503c3c45734e1c3",
+    "artifacts/cinema-001-ui-targeted-fixed.log": "f39266db6735f94ee7c2323c9c1303e678f511e4717fe11da01c516ef0aabe8e",
+    "artifacts/cinema-001-ui-full.log": "5ca40063095ad834ed003c5eae972f5c00995af9f691cc010f918ebb143a2581",
+    "artifacts/cinema-001-original-preview.png": "ca701968bbf976acd957bde5816721ccdc195ddb1b44c78c9017152ddb3ee3e8"
+  }
+}

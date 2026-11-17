@@ -6,7 +6,7 @@ function icon(name){return `<svg viewBox="0 0 24 24" fill="none" stroke="current
 document.querySelectorAll('[data-icon]').forEach(x=>x.outerHTML=icon(x.dataset.icon));
 const demo=!window.ez;
 let state={sessions:[],jobs:[],roles:[],credentials:{},settings:{},catalog:{}},sessionId=null,mode='playhead',currentRole=null,voices=[],settingTab='asr',draftKeys={},draftSettings={},toastTimer,context;
-const takeChoice=new Map();let rowInteraction=false,activeAudioKey='',selectionAnchor=null;let timelineSelection=[],activeClipId=null,pickerTarget=null,pickerMode='timeline',pickerChoices=[];
+const takeChoice=new Map();let rowInteraction=false,activeAudioKey='',playRequest=0,selectionAnchor=null;let timelineSelection=[],activeClipId=null,pickerTarget=null,pickerMode='timeline',pickerChoices=[];
 const providerNames={runninghub:'RunningHub · 声音',volc:'火山引擎',minimax:'MiniMax',fish:'Fish Audio',eleven:'ElevenLabs'};
 const models={runninghub:'indextts2',volc:'seed-tts-2.0',minimax:'speech-2.8-hd',fish:'s2.1-pro',eleven:'eleven_multilingual_v2'};
 const session=()=>state.sessions.find(s=>s.id===sessionId);
@@ -35,18 +35,22 @@ function render(){
   if(op){$('operation-text').textContent=(op.kind==='fill'?'正在回填':op.kind==='mute'?'正在更新原声':op.kind==='translate'?'正在翻译':'正在取音与识别')+` · ${op.done} / ${op.total}`;$('progress').value=100*op.done/op.total;}
   else if(running.length){$('operation-text').textContent=`正在生成 · 剩余 ${running.length} 句`;$('progress').removeAttribute('value');}
   $('clip-errors').innerHTML=(s?.clips||[]).filter(c=>c.error).map(c=>`<p>${esc(c.binding.name)}：${esc(c.error)}</p>`).join('');
-  if(s?.clips.every(c=>c.status==='ready')&&!s.rows.length)$('clip-errors').innerHTML='<p>识别完成，未检测到可用台词。可检查音轨或换一个声音片段。</p>';
   if(!rowInteraction&&!isEditingRow())renderRows();
   const complete=selected().filter(r=>jobFor(r)?.status==='complete'&&jobFor(r).revision===r.revision);$('ready-count').textContent=s?`${complete.length} 句已生成 · ${selected().length} 句已选`:'准备好，再生成';
   $('action-hint').classList.toggle('warning',complete.some(r=>jobFor(r)?.timing==='long'));$('action-hint').textContent=complete.some(r=>jobFor(r)?.timing==='long')?'有声音超过原时长，请试听后选择回填方式。':'先试听一句，确认角色的声音。';
-  $('analyze').disabled=!s||!!op;$('generate').disabled=!selected().length;$('audition').disabled=!selected().length;$('fill').disabled=!complete.length||!!op;
+  $('analyze').disabled=!s||!!op||!s.clips.some(c=>c.selected!==false&&c.status!=='ready');$('generate').disabled=!selected().length;$('audition').disabled=!selected().length;$('fill').disabled=!complete.length||!!op;
   $('translate-open').disabled=!selected().length||!!op;$('regenerate').disabled=!selected().length;$('retry-failed').disabled=!selected().some(r=>['failed','cancelled','interrupted'].includes(jobFor(r)?.status));
   document.querySelectorAll('.step').forEach((e,i)=>e.classList.toggle('active',i===0||i===1&&!!s?.rows.length||i===2&&complete.length>0));
   $('apply-voice').disabled=!selected().length;renderTimeline();renderProviderStatus();
 }
 function renderClips(){
   const clips=session()?.clips||[];$('clip-count').textContent=clips.length;
-  $('clips').innerHTML=clips.length?clips.map(c=>`<div class="clip ${c.selected!==false?'selected':''} ${activeClipId===c.id?'active':''}" data-clip="${esc(c.id)}"><input type="checkbox" data-select-clip="${esc(c.id)}" aria-label="选择片段 ${esc(c.binding.name)}" ${c.selected!==false?'checked':''}><button class="clip-title" title="${esc(c.binding.name)} · 点击只看此片段">${esc(c.binding.name)}</button><small>A${c.binding.trackIndex} · ${tc(c.binding.start,c.binding.fps)} · ${{pending:'待分析',reading:'分析中',ready:'已分析',failed:'分析失败',cancelled:'已停止',interrupted:'可继续分析'}[c.status]||c.status}</small>${session().filter?.timelineIds?.length>1?`<small>${esc(c.binding.timelineName)}</small>`:''}</div>`).join(''):'<p class="empty-note">移动播放头，添加声音片段。</p>';
+  $('clips').innerHTML=clips.length?clips.map(c=>{
+    // 兼容旧批次的 silence 字段，只把它解释为“没有识别文字”。
+    const noTranscript=c.status==='ready'&&(c.noTranscript??c.silence);
+    const status=noTranscript?'未识别出台词':({pending:'待分析',reading:'分析中',ready:'已分析',failed:'分析失败',cancelled:'已停止',interrupted:'可继续分析'}[c.status]||c.status);
+    return `<div class="clip ${c.selected!==false?'selected':''} ${activeClipId===c.id?'active':''}" data-clip="${esc(c.id)}"><input type="checkbox" data-select-clip="${esc(c.id)}" aria-label="选择片段 ${esc(c.binding.name)}" ${c.selected!==false?'checked':''}><button class="clip-title" title="${esc(c.binding.name)} · 点击只看此片段">${esc(c.binding.name)}</button><small>A${c.binding.trackIndex} · ${tc(c.binding.start,c.binding.fps)} · ${status}</small>${session().filter?.timelineIds?.length>1?`<small>${esc(c.binding.timelineName)}</small>`:''}${c.sourceFile?`<button class="listen clip-listen" data-listen-clip="${esc(c.id)}" aria-label="试听完整原声：${esc(c.binding.name)}" aria-pressed="false">${icon('play')}完整原声</button>`:''}</div>`;
+  }).join(''):'<p class="empty-note">移动播放头，添加声音片段。</p>';syncPlayback();
 }
 function referenceLabel(r){
   const p={...options(),...r.overrides};
@@ -65,7 +69,10 @@ $('resource').onchange=()=>{syncVolcEmotion();renderRows();};
 bind('emotion-help',()=>{$('voice-more').open=true;syncVolcEmotion();($('resource').value==='seed-icl-2.0'?$('tone-fidelity'):$('instruction')).focus();});
 function renderRows(){
   const s=session();if(!s){$('rows').innerHTML='<div class="welcome"><h2>添加声音，开始改词配音</h2><p>点击左侧“＋ 播放头片段”</p></div>';return;}
-  if(!s.rows.length){$('rows').innerHTML=`<div class="welcome"><h2>已添加 ${s.clips.length} 个声音片段</h2><button class="primary" data-analyze>开始分析</button></div>`;return;}
+  if(!s.rows.length||activeClipId&&!s.rows.some(r=>r.clipId===activeClipId)){
+    const clips=activeClipId?s.clips.filter(c=>c.id===activeClipId):s.clips,ready=clips.length&&clips.every(c=>c.status==='ready');
+    $('rows').innerHTML=`${activeClipId?'<button class="text-button" data-show-all>← 显示全部句子</button>':''}<div class="welcome"><h2>${ready?'未识别出台词':`已添加 ${clips.length} 个声音片段`}</h2>${ready?'<p>呼吸、咳嗽等声音可能没有文字。点击左侧“完整原声”试听。</p>':'<button class="primary" data-analyze>开始分析</button>'}</div>`;return;
+  }
   let lastClip=null;
   $('rows').innerHTML=(activeClipId?'<button class="text-button" data-show-all>← 显示全部句子</button>':'')+s.rows.map((r,i)=>{
     if(activeClipId&&r.clipId!==activeClipId)return '';
@@ -138,11 +145,17 @@ async function generate(first=false,failed=false,force=false){await flushEdits()
 bind('regenerate',()=>generate(false,false,true));bind('audition',()=>generate(true));bind('generate',()=>generate());bind('retry-failed',()=>generate(false,true));bind('cancel',()=>request('cancel'));
 bind('fill',async()=>{await flushEdits();const jobIds=selected().filter(r=>jobFor(r)?.status==='complete'&&jobFor(r).revision===r.revision).map(r=>jobFor(r).id);const results=await request('fill',{jobIds,fit:$('fit').value==='fit'});const failed=results.filter(r=>!r.ok);toast(failed.length?`${results.length-failed.length} 句回填成功，${failed.length} 句失败，请查看句子下方提示。`:`已回填 ${results.length} 句，原声音保留。`,!!failed.length);});
 for(const [button,muted] of [['mute',true],['restore',false]])bind(button,async()=>{if(!sessionId)throw Error('请先读取声音');const result=await request('mute',{sessionId,muted});const errors=result.filter(x=>x.error);toast(errors.length?errors.map(x=>x.error).join('；'):(muted?'已静音':'已恢复')+'当前批次原声',!!errors.length);});
-async function play(p,label){const key=p.performance?'performance:'+(p.jobId||p.rowId):p.jobId?'job:'+p.jobId:p.roleId?'role:'+p.roleId:'row:'+p.rowId;
+async function play(p,label){const key=p.performance?'performance:'+(p.jobId||p.rowId):p.jobId?'job:'+p.jobId:p.roleId?'role:'+p.roleId:p.clipId?'clip:'+p.sessionId+':'+p.clipId:'row:'+p.rowId;
+  const ticket=++playRequest;
   if(activeAudioKey===key&&!$('audio').paused){$('audio').pause();return;}
-  const url=await request('audio',p);$('audio').pause();activeAudioKey=key;$('audio').src=url;$('player-label').textContent=label;$('player').hidden=false;await $('audio').play();syncPlayback();
-  try{const bytes=await(await fetch(url)).arrayBuffer();const ac=new AudioContext(),buffer=await ac.decodeAudioData(bytes);const samples=buffer.getChannelData(0),canvas=$('waveform'),ctx=canvas.getContext('2d');ctx.clearRect(0,0,240,36);ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();for(let x=0;x<80;x++){let peak=0;const start=Math.floor(x*samples.length/80),end=Math.floor((x+1)*samples.length/80);for(let i=start;i<end;i++)peak=Math.max(peak,Math.abs(samples[i]));const h=Math.max(2,peak*34);ctx.fillRect(x*3,(36-h)/2,1,h);}ac.close();}catch{const ctx=$('waveform').getContext('2d');ctx.clearRect(0,0,240,36);}}
-bind('player-close',()=>{$('audio').pause();$('player').hidden=true;});
+  const url=await request('audio',p);
+  // 快速切换试听时只响应最后一次选择，防止较慢的旧请求抢回播放器。
+  if(ticket!==playRequest)return;
+  $('audio').pause();activeAudioKey=key;$('audio').src=url;$('player-label').textContent=label;$('player').hidden=false;
+  try{await $('audio').play();}catch(e){if(ticket===playRequest)throw e;return;}if(ticket!==playRequest)return;syncPlayback();
+  let ac;
+  try{const bytes=await(await fetch(url)).arrayBuffer();if(ticket!==playRequest)return;ac=new AudioContext();const buffer=await ac.decodeAudioData(bytes);if(ticket!==playRequest)return;const samples=buffer.getChannelData(0),canvas=$('waveform'),ctx=canvas.getContext('2d');ctx.clearRect(0,0,240,36);ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();for(let x=0;x<80;x++){let peak=0;const start=Math.floor(x*samples.length/80),end=Math.floor((x+1)*samples.length/80);for(let i=start;i<end;i++)peak=Math.max(peak,Math.abs(samples[i]));const h=Math.max(2,peak*34);ctx.fillRect(x*3,(36-h)/2,1,h);}}catch{if(ticket===playRequest){const ctx=$('waveform').getContext('2d');ctx.clearRect(0,0,240,36);}}finally{if(ac)void ac.close();}}
+bind('player-close',()=>{playRequest++;$('audio').pause();$('player').hidden=true;});
 async function changeProvider(reset=true){const p=$('provider').value;
   if(reset){currentRole=currentRole?.reference?{...currentRole,options:{provider:p,voiceId:'',model:models[p],speed:1}}:null;$('emotion').setAttribute('aria-checked','false');}
   const rh=p==='runninghub';
@@ -215,6 +228,7 @@ async function flushEdits(){
 bind('new-session',()=>{sessionId='__new__';activeClipId=null;render();});
 $('clips').onclick=e=>action(async()=>{
   const check=e.target.closest('[data-select-clip]');if(check)return request('selectClip',{sessionId,clipId:check.dataset.selectClip,selected:check.checked});
+  const listen=e.target.closest('[data-listen-clip]');if(listen){const clip=session().clips.find(c=>c.id===listen.dataset.listenClip);return play({sessionId,clipId:clip.id},'完整原声 · '+clip.binding.name);}
   const clip=e.target.closest('[data-clip]');if(clip){activeClipId=activeClipId===clip.dataset.clip?null:clip.dataset.clip;renderClips();renderRows();}
 });
 $('voice-mode').onchange=()=>action(async()=>{
@@ -276,7 +290,7 @@ async function refreshReferences(quiet=false){
 bind('pick-reference',()=>openReferencePicker());
 $('simple-dialog').addEventListener('close',()=>{clearInterval(pickerTimer);pickerTimer=null;for(const a of $('simple-body').querySelectorAll('audio')){a.pause();a.removeAttribute('src');}pickerTarget=null;});
 async function openComparison(rowId){
-  await flushEdits();$('audio').pause();$('player').hidden=true;
+  await flushEdits();playRequest++;$('audio').pause();$('player').hidden=true;
   const row=session().rows.find(r=>r.id===rowId),jobs=state.jobs.filter(j=>j.rowId===rowId&&j.status==='complete');
   if(!jobs.length)throw Error('请先生成一版声音');
   let chosen=jobFor(row)?.status==='complete'?jobFor(row):jobs[0];
@@ -302,6 +316,7 @@ async function openComparison(rowId){
 
 function syncPlayback(){
   const playing=!$('audio').paused&&!$('audio').ended;
+  document.querySelectorAll('[data-listen-clip]').forEach(b=>{const active=playing&&activeAudioKey==='clip:'+sessionId+':'+b.dataset.listenClip;b.classList.toggle('playing',active);b.setAttribute('aria-pressed',String(active));b.title=active?'再次点击暂停':'试听完整原声，包括句外气口';});
   document.querySelectorAll('[data-listen]').forEach(b=>{
     const row=session()?.rows.find(r=>r.id===b.dataset.rowid),key=b.dataset.listen==='source'?'row:'+b.dataset.rowid:'job:'+jobFor(row||{})?.id;
     const active=playing&&key===activeAudioKey;b.classList.toggle('playing',active);b.setAttribute('aria-pressed',String(active));b.title=active?'再次点击暂停':'试听'+(b.dataset.listen==='source'?'原声':'新声');
