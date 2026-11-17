@@ -1,0 +1,346 @@
+{
+  "date": "2026-11-17",
+  "productVersion": "0.5.0",
+  "baseline": "57a6e04f362d9d0a4f6ca04c5e1a23d919f05707",
+  "scope": "新手认知走查、真实 Mac 工作流、隔离故障注入；并非首次用户研究或电影听审",
+  "productModified": false,
+  "regression": {
+    "syntaxFiles": 56,
+    "backendPassed": 62,
+    "backendFailed": 0,
+    "uiPassed": 33,
+    "uiFailed": 0
+  },
+  "boundaryAudit": {
+    "date": "2026-11-17T08:12:26.986Z",
+    "version": "0.5.0",
+    "scope": "隔离逻辑与故障注入，非真实云端压测",
+    "results": [
+      {
+        "id": "B01",
+        "name": "空选择、501 项与未知 ID 在调用模型前被拒绝",
+        "status": "pass",
+        "modelCalls": 0
+      },
+      {
+        "id": "B02",
+        "name": "500 项入队后停止，只开始第一项",
+        "status": "pass",
+        "queued": 500,
+        "modelCalls": 1,
+        "queueMilliseconds": 54
+      },
+      {
+        "id": "B03",
+        "name": "进行中连点 20 次和完成后重按普通生成不重复计费",
+        "status": "pass",
+        "clicks": 21,
+        "modelCalls": 1
+      },
+      {
+        "id": "B04",
+        "name": "第二项失败不阻塞第三项，只重试失败项",
+        "status": "pass",
+        "totalCalls": 4
+      },
+      {
+        "id": "B05",
+        "name": "云端已提交后断网，重开仍保留任务号",
+        "status": "pass",
+        "taskIdRetained": true
+      },
+      {
+        "id": "B06",
+        "name": "本地音频写出失败后可续作，不再次调用模型",
+        "status": "pass",
+        "modelCalls": 1
+      },
+      {
+        "id": "B07",
+        "name": "任务记录写盘失败后的未处理异常与任务号持久化",
+        "status": "finding",
+        "finding": true,
+        "unhandledRejection": true,
+        "error": "模拟磁盘空间不足",
+        "paidCalls": 1,
+        "taskIdInMemory": true,
+        "taskIdOnDisk": false
+      },
+      {
+        "id": "B08",
+        "name": "损坏 JSON 不被空工作台覆盖",
+        "status": "pass",
+        "originalPreserved": true
+      },
+      {
+        "id": "B09",
+        "name": "合法 JSON 但缺少结构时的启动错误",
+        "status": "finding",
+        "finding": true,
+        "error": "this.data.roles is not iterable",
+        "originalPreserved": true
+      },
+      {
+        "id": "B10",
+        "name": "静音命令的实际范围是否包含未勾选片段",
+        "status": "finding",
+        "finding": true,
+        "selectedClips": 1,
+        "mutedClips": 2,
+        "scope": "当前批次全部片段"
+      },
+      {
+        "id": "B11",
+        "name": "已生成后改词，旧结果禁止回填",
+        "status": "pass",
+        "timelineWrites": 0
+      },
+      {
+        "id": "B12",
+        "name": "丢失声音文件不显示成功播放",
+        "status": "pass",
+        "clearError": true
+      },
+      {
+        "id": "B13",
+        "name": "120 秒整段边界与无效帧率",
+        "status": "pass",
+        "modelCalls": 0
+      },
+      {
+        "id": "B14",
+        "name": "HTTP 429、500、断网、缺 Key 不自动重试",
+        "status": "pass",
+        "unexpectedRetries": 0
+      },
+      {
+        "id": "B15",
+        "name": "非法后缀和超过 200 MB 的样音在解码前拒绝",
+        "status": "pass",
+        "noDecoderInvoked": true
+      },
+      {
+        "id": "B16",
+        "name": "跨 50 句翻译第二组失败不覆盖原词",
+        "status": "pass",
+        "originalWordsPreserved": true
+      },
+      {
+        "id": "B17",
+        "name": "混合选择中一行空台词，整批在付费前拒绝",
+        "status": "pass",
+        "modelCalls": 0
+      },
+      {
+        "id": "B18",
+        "name": "整段 120 秒恰好上限可以准备",
+        "status": "pass",
+        "acceptedSeconds": 120,
+        "modelCalls": 0
+      }
+    ]
+  },
+  "uiAudit": {
+    "date": "2026-11-17T08:12:46.752Z",
+    "scope": "实际 HTML/CSS/JS，隔离假接口；不是真实新手用户研究",
+    "results": [
+      {
+        "id": "U01",
+        "name": "空白起步显示取音指引，并禁止无任务生成",
+        "status": "pass",
+        "guided": true,
+        "pageErrors": []
+      },
+      {
+        "id": "U02",
+        "name": "新建入口是否在首屏可发现",
+        "status": "finding",
+        "finding": true,
+        "initiallyVisible": false,
+        "afterOpeningHistory": true,
+        "pageErrors": []
+      },
+      {
+        "id": "U03",
+        "name": "缺少密钥时的界面反馈与配置入口",
+        "status": "pass",
+        "directSettingsLink": true,
+        "pageErrors": []
+      },
+      {
+        "id": "U04",
+        "name": "筛选只看当前片段时，生成的实际范围",
+        "status": "finding",
+        "finding": true,
+        "visibleRows": 2,
+        "submittedRows": 3,
+        "selectionHint": "3 / 3 项已选",
+        "pageErrors": []
+      },
+      {
+        "id": "U05",
+        "name": "整段任务的模式约束和音色选择",
+        "status": "pass",
+        "conversionModeClear": true,
+        "ambiguousOriginalVoiceChoiceHidden": true,
+        "pageErrors": []
+      },
+      {
+        "id": "U06",
+        "name": "500 项全选与取消的响应及请求数量",
+        "status": "pass",
+        "rows": 500,
+        "renderMs": 377,
+        "selectionRequests": 2,
+        "pageErrors": []
+      },
+      {
+        "id": "U07",
+        "name": "修改台词后直接按生成是否提交新词",
+        "status": "pass",
+        "lastEditPreserved": true,
+        "pageErrors": []
+      },
+      {
+        "id": "U08",
+        "name": "关闭设置不会偷偷保存密钥",
+        "status": "pass",
+        "unexpectedSaves": 0,
+        "pageErrors": []
+      },
+      {
+        "id": "U09",
+        "name": "最小窗口主要操作是否仍在可视范围",
+        "status": "pass",
+        "finding": false,
+        "width": 900,
+        "overflow": false,
+        "buttons": [
+          {
+            "id": "generate",
+            "visible": true
+          },
+          {
+            "id": "fill",
+            "visible": true
+          },
+          {
+            "id": "settings-open",
+            "visible": true
+          },
+          {
+            "id": "prepare-open",
+            "visible": true
+          }
+        ],
+        "pageErrors": []
+      },
+      {
+        "id": "U10",
+        "name": "分析中再次出现可点击的开始分析按钮",
+        "status": "finding",
+        "finding": true,
+        "topDisabled": true,
+        "inlineEnabled": true,
+        "pageErrors": []
+      },
+      {
+        "id": "U11",
+        "name": "静音按钮是否事先说明批次全部范围",
+        "status": "finding",
+        "finding": true,
+        "label": "静音原声",
+        "title": null,
+        "pageErrors": []
+      },
+      {
+        "id": "U12",
+        "name": "对比弹窗、选用版本、输出文件入口",
+        "status": "pass",
+        "comparisonAndFileEntry": true,
+        "pageErrors": []
+      },
+      {
+        "id": "U13",
+        "name": "已有版本重新生成是否明确执行付费新版本",
+        "status": "pass",
+        "forceNewVersion": true,
+        "label": "重新生成",
+        "note": "明确的新版本请求；不是重复点击失效，不要求每次增加确认弹窗",
+        "pageErrors": []
+      },
+      {
+        "id": "U14",
+        "name": "空台词保存后生成的界面提前提示",
+        "status": "finding",
+        "finding": true,
+        "frontendSubmittedBlankRow": true,
+        "backendProtection": "另在后台用例验证；此处是假接口，不会实际收费",
+        "pageErrors": []
+      }
+    ]
+  },
+  "native": {
+    "scriptMenuLaunch": true,
+    "connected": true,
+    "newBatchAndPlayheadCapture": true,
+    "recognizedRows": 5,
+    "realRecognitionRequests": 1,
+    "realSynthesisJobs": 1,
+    "provider": "volc",
+    "comparisonPlaybackStarted": true,
+    "humanListeningReview": false,
+    "originalSeconds": 0.6,
+    "generatedSeconds": 1.08,
+    "excessiveFitRejected": true,
+    "fullAudioFill": true,
+    "targetTrack": 10,
+    "targetStartFrame": 92970,
+    "targetFrames": 27,
+    "fps": 25,
+    "repeatFillDuplicatePrevented": true,
+    "sourceBoundsUnchanged": true,
+    "sourceEnabled": true,
+    "playheadRestored": true,
+    "finderSelectedOutput": true,
+    "findings": [
+      {
+        "id": "N01",
+        "name": "重开后全局声音参数未随整段任务恢复",
+        "cloudSubmissionBlocked": true
+      },
+      {
+        "id": "N02",
+        "name": "时长适配错误未提示完整声音回填选项"
+      }
+    ]
+  },
+  "summary": {
+    "extraAuditCases": 32,
+    "extraAuditPass": 24,
+    "extraAuditFindings": 8,
+    "harnessErrors": 0,
+    "uniqueFindingsIncludingNative": 9
+  },
+  "notValidatedThisRound": [
+    "首次无账号环境安装",
+    "Windows 真机",
+    "数小时持续运行与内存",
+    "真实磁盘耗尽／限流",
+    "500 项真实模型压测",
+    "其他平台真实账号",
+    "跨时间线／颜色批量真机重跑",
+    "电影听感／真人新手研究"
+  ],
+  "rollback": {
+    "productBaselineTag": "cinema-iteration-002",
+    "auditOnly": true,
+    "privateBackupsRemainLocal": true
+  },
+  "evidencePolicy": "不包含用户台词、音频、工程、密钥或真实云任务号；paidCalls 等为隔离假接口计数",
+  "prePushSecretScan": {
+    "scannedFiles": 176,
+    "credentialValueMatches": 0,
+    "ok": true
+  }
+}
