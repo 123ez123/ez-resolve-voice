@@ -77,7 +77,7 @@ window.createPerformanceRecorder=({request,onSaved})=>{
   });
   window.addEventListener('pagehide',()=>{generation++;if(recorder?.state==='recording')recorder.stop();release();discardPreview();});
   return {open:async row=>{
-    if(dialog.open)return;target={sessionId:row.sessionId,rowId:row.id,revision:row.revision};generation++;discardPreview();idle();el('record-start').textContent='开始录音';el('record-time').textContent='00:00';el('record-text').textContent=row.text;el('record-voice').textContent='角色音色：'+row.voiceLabel;message('仅保存本句表演，点击生成时才上传。');dialog.showModal();
+    if(dialog.open)return;target={sessionId:row.sessionId,rowId:row.id,revision:row.revision};generation++;discardPreview();idle();el('record-start').textContent='开始录音';el('record-time').textContent='00:00';el('record-text').textContent=row.kind==='performance'?'录下完整表演，可包含呼吸、咳嗽和停顿。':row.text;el('record-voice').textContent='角色音色：'+row.voiceLabel;message('仅保存本句表演，点击生成时才上传。');dialog.showModal();
     try{if(navigator.mediaDevices)await devices();}catch{message('点击开始录音后选择麦克风。');}
   }};
 };

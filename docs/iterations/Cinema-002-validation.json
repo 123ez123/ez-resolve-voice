@@ -1,0 +1,150 @@
+{
+  "iteration": "Cinema 002",
+  "version": "0.5.0",
+  "date": "2026-11-17",
+  "baseline": "fa805aa5f6a86665e2e35dbd1dcd91319d1c401f",
+  "tag": "cinema-iteration-002",
+  "automated": {
+    "syntaxFiles": 54,
+    "backendPassed": 62,
+    "backendFailed": 0,
+    "uiPassed": 33,
+    "uiFailed": 0
+  },
+  "realCloud": {
+    "provider": "RunningHub cn",
+    "submittedTasks": 3,
+    "completedTasks": 3,
+    "events": [
+      "breath",
+      "cough",
+      "whole"
+    ],
+    "textInputEmpty": true,
+    "independentVoiceReference": true,
+    "modelIdentityIndependentlyVerified": false
+  },
+  "realResolve": {
+    "version": "Studio 21.2",
+    "testTimelines": 2,
+    "fps": 24,
+    "color": "Purple",
+    "sourceTrack": 1,
+    "outputTrack": 2,
+    "clipFrames": [
+      535,
+      114,
+      301
+    ],
+    "startFrames": [
+      25,
+      775,
+      25
+    ],
+    "duplicateFillPrevented": true,
+    "sourceClipsUnchanged": true,
+    "timelineAndPlayheadRestored": true,
+    "installedEngineRecheck": true
+  },
+  "macInstallation": {
+    "oneClickPackageInstaller": "passed",
+    "scriptMenuLaunch": "passed",
+    "connectedWindowVersion": "0.5",
+    "crossTimelineColorReadUI": "passed",
+    "performanceRowsPreparedInInstalledApp": 3,
+    "finalPackageFileHashesMatched": 35,
+    "finalCapabilityHintNativeView": "pending_mac_locked",
+    "capabilityHintBrowserTests": "passed"
+  },
+  "audioMeasurements": [
+    {
+      "event": "真实换声 breath",
+      "source": {
+        "seconds": 22.291666666666668,
+        "sampleRate": 48000,
+        "channels": 2,
+        "peakDbfs": -32.32353495284228,
+        "rmsDbfs": -56.57704592008193,
+        "fullScaleSamples": 0
+      },
+      "output": {
+        "seconds": 22.291666666666668,
+        "sampleRate": 48000,
+        "channels": 1,
+        "peakDbfs": -8.141081239045114,
+        "rmsDbfs": -35.84676646422127,
+        "fullScaleSamples": 0
+      }
+    },
+    {
+      "event": "真实换声 cough",
+      "source": {
+        "seconds": 4.75,
+        "sampleRate": 48000,
+        "channels": 2,
+        "peakDbfs": 0.0,
+        "rmsDbfs": -11.825686148669536,
+        "fullScaleSamples": 10118
+      },
+      "output": {
+        "seconds": 4.75,
+        "sampleRate": 48000,
+        "channels": 1,
+        "peakDbfs": -0.051843513499873733,
+        "rmsDbfs": -16.766016444561668,
+        "fullScaleSamples": 0
+      }
+    },
+    {
+      "event": "真实换声 whole",
+      "source": {
+        "seconds": 12.541666666666666,
+        "sampleRate": 48000,
+        "channels": 2,
+        "peakDbfs": 0.0,
+        "rmsDbfs": -15.29512410537018,
+        "fullScaleSamples": 10118
+      },
+      "output": {
+        "seconds": 12.541666666666666,
+        "sampleRate": 48000,
+        "channels": 1,
+        "peakDbfs": -0.9113807117236522,
+        "rmsDbfs": -19.10795088485816,
+        "fullScaleSamples": 0
+      }
+    }
+  ],
+  "dialogueCheck": {
+    "sourceChars": 22,
+    "outputChars": 16,
+    "editDistance": 6,
+    "exactMatch": false,
+    "humanListening": "pending",
+    "note": "识别器对呼吸咳嗽可能幻觉；文字一致也不能证明音色与表演一致",
+    "knownFixtureDialogueChars": 16,
+    "knownFixtureDialogueMatch": true,
+    "asrCoughRenderingDiffers": true
+  },
+  "notValidated": [
+    "人工等响度听审与画面同步",
+    "哭笑／用力声真实生成",
+    "Windows 真机安装",
+    "ElevenLabs 真实账号换声",
+    "物理麦克风及更多表演样本"
+  ],
+  "rollback": {
+    "previousCodeTag": "cinema-iteration-001",
+    "previousMacInstallerRetained": true,
+    "beforeProjectDrpRetained": true,
+    "userDataBackupRetained": true
+  },
+  "packages": {
+    "macOS": "ee5ea9b968a94ecdce57226700c2fc26254a7a46253b95362818e7b8acf68fab",
+    "Windows": "7f02ecbcef3448f8c7e0a6fd6275a19af1e0c49d10afcf6efab5ad1aeedc4c09"
+  },
+  "secretAudit": {
+    "matchedCredentialValues": 0,
+    "ok": true
+  }
+}

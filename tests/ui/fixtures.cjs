@@ -10,13 +10,14 @@ async function setup(page){
  window.calls=[];window.testState=state;let listener=()=>{};
  window.ez={filePath:f=>'/test/'+f.name,onState:f=>listener=f,request:async(method,p={})=>{calls.push({method,p});
  if(method==='state')return state;
+ if(method==='preparePerformance'){const s=state.sessions[0];for(const r of s.rows)r.selected=false;for(const cid of p.clipIds){let r=s.rows.find(x=>x.kind==='performance'&&x.clipId===cid);if(!r){const c=s.clips.find(x=>x.id===cid);r={...row,id:'performance-'+cid,clipId:cid,kind:'performance',eventType:p.eventType,binding:c.binding,text:'',originalText:'',overrides:{}};s.rows.push(r);}r.selected=true;}listener(state);return {started:true};}
  if(method==='prepareRecording'){if(window.denyRecording)throw Error('麦克风权限未开启');return {ready:true};}
  if(method==='endRecording'||method==='openProviderKey')return {};
  if(method==='savePerformance'){window.recordedBytes=Array.from(new Uint8Array(p.bytes));if(window.failRecordingSave)throw Error('磁盘写入失败，可重试保存');const r=state.sessions[0].rows.find(r=>r.id===p.rowId);if(r.revision!==p.revision)throw Error('录音期间台词已改变');r.performance={id:'recorded',duration:1.5,text:r.text,file:'/recording.wav',enabled:true};r.revision++;listener(state);return r.performance;}
  if(method==='setPerformance'){const r=state.sessions[0].rows.find(r=>r.id===p.rowId);r.performance.enabled=p.enabled;r.revision++;listener(state);return r;}
 
  if(method==='context')return {project:'工程',projectId:'p',timeline:'测试',timelineId:'t',timecode:'01:00:00:00',tracks:[{index:1,name:'角色A',count:1}]};
- if(method==='updateRow'){const r=state.sessions[0].rows.find(r=>r.id===p.rowId);if(p.text!==undefined&&r.text!==p.text){r.text=p.text;r.revision++;}if(p.overrides!==undefined){r.overrides=p.overrides;r.revision++;}if(p.selected!==undefined)r.selected=p.selected;listener(state);return r;}
+ if(method==='updateRow'){const r=state.sessions[0].rows.find(r=>r.id===p.rowId);if(p.text!==undefined&&r.text!==p.text){r.text=p.text;r.revision++;}if(p.eventType!==undefined)r.eventType=p.eventType;if(p.overrides!==undefined){r.overrides=p.overrides;r.revision++;}if(p.selected!==undefined)r.selected=p.selected;listener(state);return r;}
  if(method==='selectRows'){for(const r of state.sessions[0].rows)if(p.rowIds.includes(r.id))r.selected=p.selected;listener(state);return {count:p.rowIds.length};}
  if(method==='applyVoice'){for(const r of state.sessions[0].rows)if(p.rowIds.includes(r.id)){r.overrides={...p.options};r.revision++;}listener(state);return {};}
  if(method==='listReferences')return [{choiceId:'choice',name:'时间线角色样音.wav',trackName:'A1 · 角色',mode:p.mode}];
