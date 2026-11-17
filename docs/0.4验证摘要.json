@@ -1,0 +1,67 @@
+{
+  "version": "0.4.0",
+  "date": "2026-11-17",
+  "backend": {
+    "passed": 50
+  },
+  "browser": {
+    "passed": 27,
+    "recordingInput": "synthetic"
+  },
+  "nativeRecorder": {
+    "runtime": "DaVinci bundled Electron 36.3.2",
+    "passed": true,
+    "input": "synthetic microphone",
+    "output": "48kHz mono PCM WAV"
+  },
+  "cloud": {
+    "volcTextEmotionRequests": 2,
+    "runninghubCN": {
+      "indextts2": {
+        "generated": true,
+        "asrTextMatches": true
+      },
+      "advanced": {
+        "generated": true,
+        "asrTextMatches": false,
+        "qualityStatus": "not_passed"
+      },
+      "convert": {
+        "generated": true,
+        "asrTextMatches": true
+      }
+    }
+  },
+  "resolveFill": {
+    "model": "convert",
+    "fps": 25,
+    "frames": 81,
+    "passed": true,
+    "duplicatePrevented": true,
+    "playheadRestored": true,
+    "userWorkspaceUnchanged": true
+  },
+  "pending": [
+    "physical_microphone",
+    "human_emotion_listening",
+    "Windows_device",
+    "Volc_S_slot",
+    "MiniMax_Fish_Eleven_credentials",
+    "RunningHub_international_generation",
+    "non_integer_fps_live_project",
+    "code_signing_notarization"
+  ],
+  "nativeUI": {
+    "version": "0.4.0",
+    "launchedFromResolveScripts": true,
+    "connectedToProject": true,
+    "settingsLayoutVerified": true,
+    "recordDialogVerified": true,
+    "providerLinkClicked": "Fish Audio official login redirect",
+    "microphoneNotActivated": true
+  },
+  "installer": {
+    "macOS": "packaged one-click installer passed",
+    "Windows": "built, device pending"
+  }
+}

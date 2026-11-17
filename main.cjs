@@ -1,4 +1,4 @@
-const {app,BrowserWindow,ipcMain,dialog,safeStorage,protocol,net,shell}=require('electron');
+const {app,BrowserWindow,ipcMain,dialog,safeStorage,protocol,net,shell,systemPreferences}=require('electron');
 const path=require('node:path');
 const fs=require('node:fs');
 const {pathToFileURL}=require('node:url');
@@ -7,6 +7,8 @@ const {Media}=require('./lib/media.cjs');
 const {Engine}=require('./lib/engine.cjs');
 const {ResolveBridge}=require('./lib/resolve.cjs');
 const {LuaClient}=require('./lib/lua-client.cjs');
+const {MicrophoneGate}=require('./lib/microphone.cjs');
+const {providerLink}=require('./lib/provider-links.cjs');
 protocol.registerSchemesAsPrivileged([{scheme:'ez-audio',privileges:{standard:true,secure:true,stream:true,supportFetchAPI:true}}]);
 app.setName('EZ Voice');
 app.setPath('userData',path.join(app.getPath('appData'),'EZ Voice','browser'));
@@ -43,13 +45,24 @@ if(primary)app.whenReady().then(async()=>{
   window=new BrowserWindow({title:'EZ Voice · 角色配音',width:1380,height:880,minWidth:900,minHeight:640,backgroundColor:'#111318',show:false,autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,sandbox:true,nodeIntegration:false,webSecurity:true}});
   window.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   window.webContents.on('will-navigate',(event,url)=>{if(url!==uiURL)event.preventDefault();});
-  window.webContents.session.setPermissionRequestHandler((_w,_p,callback)=>callback(false));
+  const microphone=new MicrophoneGate(window.webContents,uiURL);
+  window.webContents.session.setPermissionCheckHandler((contents,permission,_origin,details)=>microphone.check(contents,permission,details));
+  window.webContents.session.setPermissionRequestHandler((contents,permission,callback,details)=>callback(microphone.request(contents,permission,details)));
+  window.webContents.on('did-start-navigation',()=>microphone.clear());
+  window.webContents.on('render-process-gone',()=>microphone.clear());
   protocol.handle('ez-audio',request=>{
     const token=new URL(request.url).hostname,file=engine.audioFiles.get(token);
     if(!file)return new Response('Not found',{status:404});
     return net.fetch(pathToFileURL(file).href,{headers:request.headers});
   });
   const handlers={
+    prepareRecording:async()=>{
+      if(process.platform==='darwin'&&!await systemPreferences.askForMediaAccess('microphone'))throw Error('麦克风权限未开启：在系统设置 → 隐私与安全性 → 麦克风中允许 Electron / 达芬奇，然后重开插件');
+      microphone.arm();return {ready:true};
+    },
+    endRecording:()=>{microphone.clear();return {stopped:true};},
+    savePerformance:p=>engine.savePerformance(p),setPerformance:p=>engine.setPerformance(p),
+    openProviderKey:async p=>{await shell.openExternal(providerLink(p));return {opened:true};},
     state:()=>({...engine.state(),connectionError}),context:()=>engine.context(),timelines:()=>engine.timelines(),
     configure:p=>engine.configure(p),scan:p=>engine.scan(p),analyze:p=>engine.analyze(p),
     updateRow:p=>engine.updateRow(p),selectClip:p=>engine.selectClip(p),applyVoice:p=>engine.applyVoice(p),selectTake:p=>engine.selectTake(p),listReferences:p=>engine.listReferences(p),captureReference:p=>engine.captureReference(p),resumeJob:p=>engine.resumeJob(p),selectRows:p=>engine.selectRows(p),saveRole:p=>engine.saveRole(p),cloneRole:p=>engine.cloneRole(p),
@@ -62,6 +75,7 @@ if(primary)app.whenReady().then(async()=>{
       return engine.importReference(file);
     },
     revealOutput:p=>{const file=engine.outputFile(p);shell.showItemInFolder(file);return {file};},
+    revealPerformance:p=>{const file=engine.performanceFile(p);shell.showItemInFolder(file);return {file};},
     openOutputFolder:async()=>{const directory=engine.output.check(engine.output.directory());const error=await shell.openPath(directory);if(error)throw Error(error);return {directory};},
     chooseOutputFolder:async()=>{const selected=await dialog.showOpenDialog(window,{title:'选择声音输出目录',defaultPath:engine.output.directory(),properties:['openDirectory','createDirectory']});if(selected.canceled)return null;return engine.configure({outputDirectory:selected.filePaths[0]});},
     diagnostics:async()=>{
@@ -71,7 +85,7 @@ if(primary)app.whenReady().then(async()=>{
     }
   };
   ipcMain.handle('ez:request',async(event,method,payload={})=>{
-    if(event.sender!==window.webContents||event.senderFrame?.url!==uiURL)throw Error('请求来源无效');
+    if(event.sender!==window.webContents||event.senderFrame!==window.webContents.mainFrame||event.senderFrame?.url!==uiURL)throw Error('请求来源无效');
     if(!Object.hasOwn(handlers,method))throw Error('不支持的操作');
     try{return {ok:true,value:await handlers[method](payload)};}catch(e){const error=vault.redact(e.message);fs.appendFileSync(path.join(dir,'errors.log'),JSON.stringify({time:new Date().toISOString(),method,error})+'\n');return {ok:false,error};}
   });

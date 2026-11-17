@@ -1,0 +1,61 @@
+EZ Voice 0.4.0 全局审查 · 2026-11-17
+
+用户要求
+保持原界面布局；亮绿主题，保存和警告用橙黄；只做声音；录下自己的表演，让角色参考情绪；各厂商密钥旁增加直达小按钮。
+
+事实、证据与边界
+后台测试 50 项。浏览器测试 27 项，其中录音测试使用真实 MediaRecorder 与合成输入；达芬奇内置 Electron v36.3.2 也完成合成麦克风录制、停止释放、48kHz 单声道 WAV 保存与重启恢复。
+火山系统音色的两种文字情绪提示均完成真实生成。
+RunningHub 国内站音色克隆 V1、进阶克隆、直接换声都已真实生成并下载。对返回声音再次识别：V1 与直接换声的台词匹配；进阶克隆开头不匹配。这是识别证据，不等于人工听感评审，也不能排除识别误差。进阶克隆标为试验，不认定声音质量验收通过。
+直接换声结果已在真实达芬奇 25fps 验收时间线回填：81 帧，起点 96461，结果轨 9；重复回填无重复，原时间线与播放头恢复，正式工作台文件字节级保持一致。
+真实输出、台词、任务号、测试工程和本机路径只保存在本机 artifacts 与用户验证目录，不进 GitHub。
+
+一阶影响：录音与生成
+lib/performance.cjs 将录音转为 48kHz 单声道 WAV，设置 16MB / 120 秒上限；无声拒绝保存，明显低音量和爆音提示重录。
+录音使用独立 performance 字段；角色音色来自原句或角色库，表演来源单独传给模型。录制不会调用云端，生成才上传。
+火山文字提示与复刻样音风格分开；不支持双音频表演跟随的接入，整批预检拒绝，避免“开着开关但未生效”。
+
+二阶影响：批量、版本、并发、回填
+整轨统一音色不复制单句表演；各句仍可独立启用或停用录音。
+保存录音、切换表演开关会增加句子修订号。生成任务保存不可变参数和表演文件版本；重录不改变历史试听来源。
+保存前后核对句子身份和修订号；同句并发保存拒绝；写盘失败回滚绑定，保留已有录音。
+回填准备存在异步等待，故在真正写入时间线前再核对修订号，阻止等待期间编辑导致旧声错填。
+付费任务号先落盘再查询；下载失败续取旧任务。明确终止失败允许重新生成，网络问题不自动重复付费。
+
+三阶影响：权限、用户行为、长期维护
+麦克风仅在本窗口用户点击后短时授权；不授权摄像头、其他网页或子框架。取消、报错、停止、切后台均释放设备；等待授权时离开也作废迟到的输入流。
+录音会增加磁盘占用。旧表演保留以保证历史对比可重现，当前不自动清理；未来清理须按行与历史任务引用关系进行，不能按文件年龄直接删除。
+录音台词元数据来自界面稿件，并非自动识别；直接换声实际遵循录到的词，说明中明确这一点。声音完成不能替代试听，暂未增加默认二次识别以免改变费用和耗时。
+密钥入口集中在 lib/provider-links.cjs；后台固定 HTTPS 白名单，只接受厂商/站点，不接收任意链接；未保存的地区选择也生效，链接不携带凭据，点击不自动保存设置。厂商改路由时只需更新此表与测试。
+录音、权限和链接模块隔离，无新增运行时依赖；数据字段为可选项，旧批次可直接读取，升级不迁移或删除用户数据。
+
+真实测试暴露并修复
+1. 代理同时返回 IPv4 / IPv6 映射的测试网段，导致已生成声音取回失败。仅对已知 RunningHub 结果域名使用独立公网 DNS 并固定连接地址，仍保留 TLS 与私网地址校验。
+2. 进阶声音工作流要求说话人标签；普通单句补标签，已有标签不重复。
+3. 云端明确失败被误当可续查任务；现正确标记终止状态。
+4. 等待麦克风权限时切后台可能晚启动；现取消本次启动，关闭迟到音轨。
+5. 设备报错后已 inactive 仍需释放资源；补充清理。
+6. 切换引擎后复刻音色情绪字段可能显示错误；统一由类型同步函数控制，新增切换回归。
+7. 原密钥按钮位于标签内导致辅助名称混杂；为按钮和密钥输入设置明确名称。
+
+仍未验证或未完成
+Windows 真机安装与达芬奇使用、物理麦克风与真人多种情绪的主观跟随效果、火山 S_ 复刻槽位、其他三家真实账号、RunningHub 国际站生成、非整数帧率真实工程、代码签名和公证。
+这些不能因为本地模拟测试通过就列为正式商用品质。当前交付为预览版。
+
+官方依据
+火山 HTTP TTS：系统音色 context_texts，复刻 tone_fidelity；后者同语种且参考克隆样音，当前端点没有独立第二份表演音频字段。
+https://docs.volcengine.com/docs/doubao-voice/unidirectional-streaming-text-to-speech-http?lang=zh
+火山另有独立音色转换产品；本版未接入该产品，不代表火山没有情绪跟随能力。
+https://docs.volcengine.com/docs/doubao-voice/c-interface-call-flow?lang=zh
+ElevenLabs Voice Changer（适配器已接入，真实账号待验）：
+https://elevenlabs.io/docs/overview/capabilities/voice-changer
+麦克风授权机制：
+https://www.electronjs.org/docs/latest/api/session
+密钥链接核对资料：
+https://www.runninghub.cn/runninghub-api-doc-cn/
+https://www.runninghub.ai/runninghub-api-doc-en/
+https://platform.minimax.cn/docs/api-reference/api-overview
+https://platform.minimax.io/docs/api-reference/api-overview
+https://docs.fish.audio/developer-guide/getting-started/api-key
+https://elevenlabs.io/docs/eleven-api/quickstart
+https://github.com/volcengine/ark-cli/blob/main/skills/arkcli-auth/references/auth-modes.md
