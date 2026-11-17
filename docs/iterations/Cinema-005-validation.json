@@ -138,12 +138,37 @@
     "artifacts/cinema-005/install-one-click.log",
     "artifacts/cinema-005/package-validation.json"
   ],
-  "githubCI": "等待本轮提交检查",
+  "githubCI": {
+    "implementationCommit": "afc80e62bd8d7f336d4c8874e00385a4f86243f9",
+    "runId": 44134716510,
+    "url": "https://github.com/123ez123/ez-resolve-voice/actions/runs/44134716510",
+    "conclusion": "success",
+    "backend": "passed",
+    "boundaries": "passed",
+    "ui": "passed"
+  },
   "secretAudit": {
     "date": "2026-11-17T17:13:01.441Z",
     "configuredSecrets": 3,
     "scannedFiles": 193,
     "credentialValueMatches": 0,
     "ok": true
+  },
+  "userWorkspaceProtection": {
+    "sessions": {
+      "before": 10,
+      "after": 10,
+      "unchanged": true
+    },
+    "jobs": {
+      "before": 17,
+      "after": 17,
+      "unchanged": true
+    },
+    "roles": {
+      "before": 3,
+      "after": 3,
+      "unchanged": true
+    }
   }
 }
