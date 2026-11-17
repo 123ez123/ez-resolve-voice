@@ -19,7 +19,7 @@ test('翻译期间编辑受到保护，翻译不能覆盖用户新词',async t=>
 test('样音创建成功后重复操作复用音色，不重复上传',async t=>{const {e,dir}=fixture(t),file=path.join(dir,'sample.wav');fs.writeFileSync(file,'test');e.store.data.roles=[{id:'role',name:'角色',reference:{file}}];let calls=0;e.providers.clone=async()=>{calls++;return {voiceId:'created'};};const p={roleId:'role',options:{provider:'fish',voiceId:'unused'}};await e.cloneRole(p);await e.cloneRole(p);assert.equal(calls,1);assert.equal(e.store.data.roles[0].options.voiceId,'created');});
 test('样音上传超时结果未确认时阻止重复创建',async t=>{const {e,dir}=fixture(t),file=path.join(dir,'sample.wav');fs.writeFileSync(file,'test');e.store.data.roles=[{id:'role',name:'角色',reference:{file}}];let calls=0;e.providers.clone=async(_p,o)=>{await o.onSubmitting();calls++;throw Error('网络请求超时');};const p={roleId:'role',options:{provider:'fish'}};await assert.rejects(e.cloneRole(p),/超时/);await assert.rejects(e.cloneRole(p),/阻止重复上传/);assert.equal(calls,1);});
 function bridgeFixture(t){
-  const {dir}=fixture(t),a={GetUniqueId:async()=> 'a'},b={GetUniqueId:async()=> 'b'};let active=a;
+  const {dir}=fixture(t),a={GetUniqueId:async()=> 'a',GetCurrentTimecode:async()=> '01:00:00:00',SetCurrentTimecode:async()=>true},b={GetUniqueId:async()=> 'b'};let active=a;
   const project={GetUniqueId:async()=> 'p',GetCurrentTimeline:async()=>active,SetCurrentTimeline:async value=>{active=value;return true;},GetTimelineCount:async()=>2,GetTimelineByIndex:async i=>i===1?a:b};
   const manager={GetCurrentProject:async()=>project};const resolve={GetProductName:async()=> 'DaVinci Resolve Studio',GetVersion:async()=>[21,2],GetProjectManager:async()=>manager};
   return {bridge:new ResolveBridge(resolve,dir),project,a,b,active:()=>active};

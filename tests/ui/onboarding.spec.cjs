@@ -1,5 +1,9 @@
 const {test,expect}=require('@playwright/test');
 const {setup}=require('./fixtures.cjs');
+test('批量标题来自实际素材时间线，不误显示当前播放头所在时间线',async({page})=>{
+ await setup(page);await page.evaluate(()=>{const s=testState.sessions[0];s.context.timeline='无关的当前时间线';s.clips[0].binding.timelineName='实际来源甲';emitState();});await expect(page.locator('#session-subtitle')).toContainText('实际来源甲');await expect(page.locator('#session-subtitle')).not.toContainText('无关');
+ await page.evaluate(()=>{const s=testState.sessions[0];s.clips.push({...s.clips[0],id:'another',binding:{...s.clips[0].binding,timelineName:'实际来源乙'}});emitState();});await expect(page.locator('#session-subtitle')).toContainText('2 条时间线 · 2 个原始片段');
+});
 
 test('可自由展开收起，收起后保留台词和声音设置，窄窗设置面板不溢出',async({page})=>{
  await setup(page);await page.locator('[data-text="r"]').fill('收起后仍保留');await page.locator('#emotion').click();
@@ -94,30 +98,23 @@ test('读取等待期间阻止重复读取和修改旧片段，避免新旧范�
  await expect(page.locator('#scan')).toBeEnabled();await expect(page.locator('.editor')).not.toHaveAttribute('inert','');
 });
 
-test('左侧方形加号支持键盘进入，统一当前片段全部句子，不改别的片段',async({page})=>{
- await setup(page);
- await page.evaluate(()=>{const s=testState.sessions[0],binding={...s.clips[0].binding,id:'other',name:'另一角色.wav'};s.clips.push({id:'other',binding,status:'ready',selected:true});s.rows.push({...s.rows[0],id:'r3',clipId:'other',binding,overrides:{}});s.rows[1].selected=false;return ez.request('configure',{});});
- const plus=page.getByRole('button',{name:'为片段 角色测试.wav 设置音色'});
- const size=await plus.boundingBox();expect(size.width).toBe(size.height);
- await plus.focus();await page.keyboard.press('Enter');
- await expect(page.getByRole('button',{name:'当前时间线',exact:true})).toBeVisible();
- await expect(page.getByRole('button',{name:'本地音频',exact:true})).toBeVisible();
- await page.locator('#picker-import').click();
- await expect(page.locator('[data-row="r"] .row-reference')).toContainText('本地角色样音');
- await expect(page.locator('[data-row="r2"] .row-reference')).toContainText('本地角色样音');
- await expect(page.locator('[data-row="r3"] .row-reference')).toContainText('原句音色');
- await expect(page.locator('[data-clip="c"] .clip-voice-label')).toContainText('本地角色样音');
- const rows=await page.evaluate(()=>testState.sessions[0].rows);
- expect(rows[0].overrides).toMatchObject({voiceMode:'reference',referenceRoleId:'role'});
- expect(rows[1].overrides).toMatchObject({voiceMode:'reference',referenceRoleId:'role'});
- expect(rows[2].overrides).toEqual({});
- expect(await page.evaluate(()=>calls.filter(c=>c.method==='setClipVoice').length)).toBe(1);
- expect(await page.evaluate(()=>calls.some(c=>c.method==='generate'))).toBe(false);
+test('分析后每句前方显示方形加号，键盘导入只绑定当前句，不误改其他句',async({page})=>{
+ await setup(page);await expect(page.locator('#clips .voice-add')).toHaveCount(0);
+ const plus=page.getByRole('button',{name:'为第 1 句选择音色'});const size=await plus.boundingBox();expect(size.width).toBe(size.height);
+ const order=await plus.evaluate(el=>el.parentElement.firstElementChild===el);expect(order).toBe(true);
+ await plus.focus();await page.keyboard.press('Enter');await expect(page.getByRole('button',{name:'当前时间线',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'本地音频',exact:true})).toBeVisible();
+ await page.locator('#picker-import').click();await expect(page.locator('[data-row="r"] .row-voice-label')).toHaveText('本地角色样音');await expect(page.locator('[data-row="r2"] .row-voice-label')).toHaveText('原句音色');
+ const rows=await page.evaluate(()=>testState.sessions[0].rows);expect(rows[0].overrides).toMatchObject({voiceMode:'reference',referenceRoleId:'role'});expect(rows[1].overrides).toEqual({});expect(await page.evaluate(()=>calls.some(c=>['setClipVoice','generate'].includes(c.method)))).toBe(false);
+});
+
+test('单句加号从时间线选音色保留本句情绪，其他句不受影响',async({page})=>{
+ await setup(page);await page.evaluate(()=>{testState.sessions[0].rows[1].overrides={preserveEmotion:true};emitState();});await page.locator('[data-reference="r2"]').click();await page.locator('[data-choice]:not([data-preview])').click();
+ await expect(page.locator('[data-row="r2"] .row-voice-label')).toHaveText('时间线角色样音');await expect(page.locator('[data-row="r"] .row-voice-label')).toHaveText('原句音色');expect(await page.evaluate(()=>testState.sessions[0].rows[1].overrides.preserveEmotion)).toBe(true);
 });
 
 test('取消文件选择不改音色；关闭后迟到的导入不能改另一句或默认音色',async({page})=>{
  await setup(page);await page.evaluate(()=>window.cancelReferenceImport=true);
- await page.locator('[data-clip-reference="c"]').click();await page.locator('#picker-import').click();
+ await page.locator('[data-reference="r"]').click();await page.locator('#picker-import').click();
  await expect(page.locator('#simple-dialog')).toBeVisible();
  expect(await page.evaluate(()=>calls.some(c=>['updateRow','setClipVoice'].includes(c.method)))).toBe(false);
  await page.evaluate(()=>{window.cancelReferenceImport=false;window.deferReferenceImport=true;});
@@ -133,13 +130,10 @@ test('取消文件选择不改音色；关闭后迟到的导入不能改另一�
  expect(await page.evaluate(()=>testState.sessions[0].clips[0].voice)).toBeUndefined();
 });
 
-test('尚未分析的片段也可从时间线选择整段音色，设置只保存身份不分析或生成',async({page})=>{
- await setup(page,{openSession:false});await page.locator('#add-playhead').click();
- await page.locator('[data-clip-reference]').click();await page.locator('[data-choice]:not([data-preview])').click();
- await expect(page.locator('.clip-voice-label')).toContainText('时间线角色样音');
- const s=await page.evaluate(()=>testState.sessions[0]);
- expect(s.voice).toBeUndefined();expect(s.clips[0].voice).toEqual({voiceMode:'reference',referenceRoleId:'role'});expect(s.rows).toHaveLength(0);
- expect(await page.evaluate(()=>calls.some(c=>['analyze','generate'].includes(c.method)))).toBe(false);
+test('未分析时没有句子音色加号，分析结果出现后每句才可绑定',async({page})=>{
+ await setup(page,{openSession:false});await page.locator('#add-playhead').click();await expect(page.locator('#clips .voice-add')).toHaveCount(0);await expect(page.locator('[data-reference]')).toHaveCount(0);
+ await page.evaluate(()=>{const s=testState.sessions[0],example=testState.sessions[1].rows[0];s.rows=[{...example,id:'new-row',clipId:s.clips[0].id,binding:s.clips[0].binding,overrides:{}}];s.clips[0].status='ready';emitState();});await expect(page.getByRole('button',{name:'为第 1 句选择音色'})).toBeVisible();
+ expect(await page.evaluate(()=>calls.some(c=>['setClipVoice','generate'].includes(c.method)))).toBe(false);
 });
 
 test('侧栏模式保留后台任务提示与停止，不因收起编辑区自动取消',async({page})=>{

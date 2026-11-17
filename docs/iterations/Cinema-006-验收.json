@@ -1,0 +1,122 @@
+{
+  "version": "0.6.1",
+  "date": "2026-11-18",
+  "status": "software_pass_audio_content_not_fully_accepted",
+  "automated": {
+    "syntaxFiles": 68,
+    "backendPassed": 94,
+    "uiPassed": 66,
+    "boundaryPassed": 18
+  },
+  "native": {
+    "scriptMenuFinalPackage": true,
+    "compactExpand": true,
+    "perSentenceSquareVoicePicker": true,
+    "timelineAndLocalVoiceOnlyAffectsTargetSentence": true,
+    "colorBatches": [
+      2,
+      7
+    ],
+    "crossTimelineBlueClips": 8,
+    "timelineCount": 2,
+    "asrRows": 6,
+    "originalClipsProtected": 9,
+    "fillStartFrames": [
+      93020,
+      93194
+    ],
+    "fillDurationsFrames": [
+      154,
+      74
+    ],
+    "duplicateGenerationAndFillProtected": true,
+    "muteRestore": true,
+    "exportViewRestored": {
+      "phase": "after-settled",
+      "before": "01:01:59:22",
+      "after": "01:01:59:22",
+      "page": "fairlight",
+      "settledMilliseconds": 2500,
+      "sameTimeline": true,
+      "outputExists": true
+    }
+  },
+  "cloud": {
+    "validAudioCount": 3,
+    "allAttemptsMatched": false,
+    "cases": [
+      {
+        "target": "别出声，跟紧我。",
+        "transcript": "别出手，跟紧我。",
+        "preserveEmotion": false,
+        "transcriptMatched": false
+      },
+      {
+        "target": "我听见了，先别回头。",
+        "transcript": "我听见了，先别回头。",
+        "preserveEmotion": true,
+        "transcriptMatched": true
+      },
+      {
+        "target": "别出声，跟紧我。",
+        "transcript": "铁出霜，人惊慌。",
+        "preserveEmotion": false,
+        "transcriptMatched": false
+      }
+    ],
+    "humanListening": "pending",
+    "interpretation": "两版同一句转写不符，内容验收不通过；未确定是合成发音还是识别误差，不自动重复付费生成。"
+  },
+  "workspaceProtection": {
+    "sessions": {
+      "before": 10,
+      "after": 14,
+      "existingChanged": 0
+    },
+    "jobs": {
+      "before": 17,
+      "after": 20,
+      "existingChanged": 0
+    },
+    "roles": {
+      "before": 3,
+      "after": 4,
+      "existingChanged": 0
+    }
+  },
+  "packages": {
+    "packages": [
+      {
+        "platform": "macOS",
+        "files": 40,
+        "checksums": true,
+        "zipCRC": true,
+        "sha256": "6da8ed6173e1a478a4ea08b7d6adaf7eb6842b992fa6c94c87d3024c91f2bfa4"
+      },
+      {
+        "platform": "Windows",
+        "files": 40,
+        "checksums": true,
+        "zipCRC": true,
+        "sha256": "361e2919d4469cac0fa0cd71429bfa5783a31e2e09bd83e06af94a4a48aaa7fe"
+      }
+    ],
+    "installedMatchesSource": true
+  },
+  "limitations": [
+    "Windows 真机未验",
+    "其他三家平台真实账号未验",
+    "电影情绪听感未验",
+    "本轮真实麦克风及全部非台词类别未重验"
+  ],
+  "localEvidenceSHA256": {
+    "backend.log": "e72c41816b47c839b053dbe41b37e2f0cd4d81c8db24b445a99fea3bf1ccb2a4",
+    "ui.log": "4f16a45c1fc6207e98d69f04030f5b6983a78cd4f4787fd2552edaee43ab148d",
+    "boundaries.json": "8190607a1f34df145cce09e22e450136237222a713dbbbc8a148f0ff59537a77",
+    "native-final.json": "45efc9afe836dea0aaf3572d1894a380022c838df4a3549084284814347bfa32",
+    "cloud-validation.json": "abe674c5a2a8fa35e649698c0b23110ae984b6dcc661462a947d7c2717a64c75",
+    "workspace-protection.json": "177f7559d9c4c664d7a596ac1748008ea7ee1c230c877e56bfc39d7cee0d2c72",
+    "export-view-after-settled.json": "47296a74df1b9ea4cd9b4bef47b15eb2d4eb658c4abb77459ee851e300444d69",
+    "install-package.log": "a45c6c7ddfcc53bc1bbd94c55577cb8a4f2eaa56c52b95f8fb5078f251307884"
+  }
+}

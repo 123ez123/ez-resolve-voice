@@ -3,7 +3,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' ez-audio: blob:; connect-src 'self' ez-audio:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>EZ Voice · 角色配音</title><link rel="stylesheet" href="style.css"></head>
 <body class="compact">
-<header class="topbar"><div class="brand"><span class="logo">EZ</span><b>声音工作室</b></div><span class="edition">0.6.0</span><div class="top-actions"><span id="connection" class="connection">正在连接达芬奇</span><button id="output-open" title="打开声音输出目录">输出文件</button><button id="settings-open" title="API 配置与输出目录">设置</button><button id="workspace-toggle" aria-expanded="false" aria-controls="workbench" title="展开或收起配音工作区">展开工作区 ›</button></div></header>
+<header class="topbar"><div class="brand"><span class="logo">EZ</span><b>声音工作室</b></div><span class="edition">0.6.1</span><div class="top-actions"><span id="connection" class="connection">正在连接达芬奇</span><button id="output-open" title="打开声音输出目录">输出文件</button><button id="settings-open" title="API 配置与输出目录">设置</button><button id="workspace-toggle" aria-expanded="false" aria-controls="workbench" title="展开或收起配音工作区">展开工作区 ›</button></div></header>
 <div id="demo-banner" hidden>界面预览 · 示例数据，不会上传声音或产生用量</div>
 <div class="context-band"><b id="project-name">等待达芬奇</b><span>／</span><span id="timeline-name">打开工程与时间线</span><code id="head">--:--:--:--</code><button id="refresh-context" class="icon-button" aria-label="刷新时间线" title="刷新时间线">↻</button></div>
 <div id="storage-alert" class="storage-alert" role="alert" hidden><span id="storage-message"></span><div><button id="retry-storage" class="save-action">重试保存</button><button id="export-recovery">导出恢复副本</button></div></div>
@@ -21,8 +21,8 @@
 </aside>
 <main id="workbench" class="editor" hidden><div class="editor-heading"><div><h1 id="session-title">声音工作室</h1><p id="session-subtitle"></p></div><div class="read-actions"><button id="prepare-open" class="secondary">整段换声</button><button id="analyze" class="secondary">开始分析</button></div></div>
 <div class="voice-controls">
-<div class="voice-main"><label class="field"><span>配音方式</span><select id="voice-mode"><option value="original">原音色改台词</option><option value="reference">换成参考音色</option><option value="preset">指定平台音色</option></select></label>
-<label class="field"><span>声音引擎</span><select id="provider"><option value="runninghub">RunningHub · 声音</option><option value="volc">火山引擎</option><option value="minimax">MiniMax</option><option value="fish">Fish Audio</option><option value="eleven">ElevenLabs</option></select></label>
+<div class="voice-main"><label class="field"><span>默认配音方式</span><select id="voice-mode"><option value="original">原音色改台词</option><option value="reference">换成参考音色</option><option value="preset">指定平台音色</option></select></label>
+<label class="field"><span>默认声音引擎</span><select id="provider"><option value="runninghub">RunningHub · 声音</option><option value="volc">火山引擎</option><option value="minimax">MiniMax</option><option value="fish">Fish Audio</option><option value="eleven">ElevenLabs</option></select></label>
 <label class="field preset-voice"><span>音色 <button id="refresh-voices" class="text-button">刷新</button></span><select id="voice-select"><option value="zh_female_vv_uranus_bigtts">Vivi · 自然女声</option><option value="custom">输入音色 ID…</option></select></label>
 <button id="pick-reference" class="reference-pick" title="从时间线、媒体池或本地文件拾取音色"><span data-icon="mic"></span><span id="voice-name">拾取参考音色</span><span>▾</span></button>
 <div class="switch-line"><label for="emotion">参考原声情绪</label><button id="emotion" role="switch" aria-checked="false" aria-label="参考原声情绪" class="switch"><i></i></button></div>
@@ -37,6 +37,7 @@
 <div><div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="拖入或选择角色样音">＋ 拖入样音或选择文件</div><div id="reference-info" class="reference-info" hidden></div><div class="role-actions"><button id="clone-voice" class="small-button" disabled>创建平台音色</button><button id="save-role" class="small-button save-action">保存角色</button></div></div>
 </div></details></div>
 </div>
+<div id="voice-scope" class="voice-scope" hidden><span id="voice-scope-text"></span><button id="apply-emotion" class="text-button" hidden>情绪应用到所选</button></div>
 <div class="editor-toolbar"><label class="selection"><input type="checkbox" id="select-all" aria-label="全选当前显示句子"><span id="selection-count">0 句台词</span></label><span id="hidden-selection" class="hidden-selection" hidden></span><button id="select-visible" class="text-button" hidden>仅选当前</button><div class="toolbar-actions"><button id="translate-open" class="small-button">翻译</button><button id="apply-voice" class="small-button" title="把上方声音与情绪设置应用到全部勾选句子">应用声音到所选</button><button id="regenerate" class="small-button">重配所选</button><button id="retry-failed" class="small-button">重试失败</button></div></div>
 <div id="operation" class="operation" hidden><div><span class="spinner"></span><span id="operation-text"></span><button id="cancel" class="text-button">停止</button></div><progress id="progress" max="100" value="0"></progress></div>
 <div id="clip-errors" class="clip-errors"></div>

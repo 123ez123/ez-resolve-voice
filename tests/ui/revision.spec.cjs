@@ -9,11 +9,11 @@ test('不改音色只改词：选择原音色、参考情绪、点击本句生�
 test('从时间线拾取音色只应用当前句，原声按钮恢复当前句，其他句子不变',async({page})=>{
  await setup(page);await page.locator('[data-reference="r"]').click();await expect(page.locator('.reference-choice')).toContainText('时间线角色样音.wav');await page.locator('[data-choice="choice"]:not([data-preview])').click();
  const rows=await page.evaluate(()=>testState.sessions[0].rows);expect(rows[0].overrides).toMatchObject({provider:'runninghub',voiceMode:'reference',referenceRoleId:'role'});expect(rows[1].overrides).toEqual({});
- await expect(page.locator('[data-reference="r"]')).toContainText('时间线角色样音');await page.locator('[data-reference="r"]').click();await page.locator('#picker-original').click();expect(await page.evaluate(()=>testState.sessions[0].rows[0].overrides.voiceMode)).toBe('original');
+ await expect(page.locator('[data-row="r"] .row-voice-label')).toContainText('时间线角色样音');await page.locator('[data-reference="r"]').click();await page.locator('#picker-original').click();expect(await page.evaluate(()=>testState.sessions[0].rows[0].overrides.voiceMode)).toBe('original');
 });
 test('全轨使用同一参考声线与情绪，通过一次批量设置请求保存',async({page})=>{
  await setup(page);await page.locator('#voice-mode').selectOption('reference');await page.locator('[data-choice="choice"]:not([data-preview])').click();await page.locator('#emotion').click();await page.locator('#apply-voice').click();
- const call=await page.evaluate(()=>calls.find(c=>c.method==='applyVoice'));expect(call.p.rowIds).toEqual(['r','r2']);expect(call.p.options).toMatchObject({provider:'runninghub',voiceMode:'reference',referenceRoleId:'role',preserveEmotion:true});await expect(page.locator('[data-reference="r2"]')).toContainText('时间线角色样音');
+ const call=await page.evaluate(()=>calls.find(c=>c.method==='applyVoice'));expect(call.p.rowIds).toEqual(['r','r2']);expect(call.p.options).toMatchObject({provider:'runninghub',voiceMode:'reference',referenceRoleId:'role',preserveEmotion:true});await expect(page.locator('[data-row="r2"] .row-voice-label')).toContainText('时间线角色样音');
 });
 test('版本对比展示该版本的台词，选用旧版本后回填同一版本，文件入口对应所选版本',async({page})=>{
  await setup(page);await page.locator('[data-compare="r"]').click();await expect(page.locator('#compare-text')).toHaveText('第二版本台词');await page.locator('#compare-version').selectOption('j1');await expect(page.locator('#compare-text')).toHaveText('第一版本台词');

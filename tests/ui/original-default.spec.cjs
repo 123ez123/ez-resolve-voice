@@ -6,7 +6,7 @@ test('重开纯整段批次保持转换路径，不能把无台词任务误切�
 
 test('原音色为默认，情绪可开关；关闭后生成仍使用自己的原声',async({page})=>{
  await setup(page);await expect(page.locator('#voice-mode')).toHaveValue('original');await expect(page.locator('#voice-select')).toBeHidden();
- await expect(page.locator('[data-reference="r"]')).toContainText('原句音色');await expect(page.locator('#emotion-note')).toContainText('每句使用自己的原声');
+ await expect(page.locator('[data-row="r"] .row-voice-label')).toContainText('原句音色');await expect(page.locator('#emotion-note')).toContainText('每句使用自己的原声');
  await page.locator('#emotion').click();await expect(page.locator('#emotion')).toHaveAttribute('aria-checked','true');await page.locator('#emotion').click();
  await page.locator('[data-text="r"]').fill('这是修改后的词');await page.locator('[data-generate="r"]').click();
  expect(await page.evaluate(()=>calls.find(c=>c.method==='generate').p.options)).toMatchObject({provider:'runninghub',voiceMode:'original',model:'indextts2',preserveEmotion:false});

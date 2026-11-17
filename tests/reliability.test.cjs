@@ -79,3 +79,15 @@ test('音色创建前保存失败不会卡住上传；成功后的保存失败�
  e.store.save=save;e.retryStorage();e.store.save=()=>{if(fail||Object.values(role.clones).some(c=>c.status==='ready')){fail=true;throw Error('故障');}save();};await assert.rejects(e.cloneRole(payload),/保存失败/);assert.equal(calls,1);assert.equal(role.options.voiceId,'created');assert.equal(Object.values(role.clones)[0].status,'ready');
  e.store.save=save;e.retryStorage();await e.cloneRole(payload);assert.equal(calls,1);
 });
+test('只应用情绪保留各句身份、台词与录音，无需重复修改的版本不失效',t=>{
+ const {e,rows}=fixture(t);rows[0].overrides={provider:'runninghub',voiceMode:'reference',referenceRoleId:'actor',preserveEmotion:true};rows[1].overrides={provider:'runninghub',voiceMode:'original',preserveEmotion:false};
+ e.applyEmotion({sessionId:'s',rowIds:['r0','r1'],preserveEmotion:true,options:{provider:'runninghub',voiceMode:'original',preserveEmotion:false}});
+ assert.equal(rows[0].overrides.referenceRoleId,'actor');assert.equal(rows[1].overrides.voiceMode,'original');assert.deepEqual(rows.map(r=>r.revision),[0,1]);assert.ok(rows.every(r=>r.text==='测试'&&r.overrides.preserveEmotion));
+});
+test('批量情绪先整组检查：无效 ID、固定录音和不支持引擎不产生半组修改',t=>{
+ const {e,rows}=fixture(t),payload={sessionId:'s',rowIds:['r0','r1'],preserveEmotion:false,options:{provider:'runninghub',preserveEmotion:true}};
+ rows[1].performance={enabled:true};assert.throws(()=>e.applyEmotion(payload),/固定/);assert.ok(rows.every(r=>r.revision===0));delete rows[1].performance;rows[1].overrides={provider:'volc'};assert.throws(()=>e.applyEmotion(payload),/未接入/);assert.equal(rows[0].overrides.preserveEmotion,undefined);assert.throws(()=>e.applyEmotion({...payload,rowIds:['r0','missing']}));assert.equal(rows[0].revision,0);
+});
+test('情绪批量保存失败保留原设置并进入可恢复暂停',t=>{
+ const {e,rows}=fixture(t);e.store.save=()=>{throw Error('磁盘故障');};assert.throws(()=>e.applyEmotion({sessionId:'s',rowIds:['r0','r1'],preserveEmotion:true,options:{provider:'runninghub'}}),/保存失败/);assert.ok(rows.every(r=>r.revision===0&&r.overrides.preserveEmotion===undefined));assert.ok(e.storageError);
+});

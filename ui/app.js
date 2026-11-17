@@ -33,6 +33,21 @@ function sessionSummary(s){
   if(state.jobs.some(j=>j.sessionId===s.id&&['queued','running'].includes(j.status)))parts.push('生成中');
   return parts.join(' · ');
 }
+function emotionInfo(p,row){
+  const fixed=!!(row?.performance?.enabled||p.performanceFile)||p.provider==='runninghub'&&p.model==='convert';
+  if(!['runninghub','eleven'].includes(p.provider))return {supported:false,on:false,label:'无录音跟随',fixed:false};
+  return {supported:true,on:fixed||!!p.preserveEmotion,fixed,label:fixed?'跟随录音 · 固定':p.preserveEmotion?'参考原声情绪':'不参考情绪'};
+}
+function renderVoiceScope(){
+  const base=options(),rows=selected(),identity=p=>[p.provider,p.voiceMode||'preset',p.voiceMode==='reference'?p.referenceRoleId:p.voiceMode==='original'?'':p.voiceId].join(':');
+  const voices=rows.filter(r=>identity({...base,...r.overrides})!==identity(base)).length;
+  const emotions=rows.map(r=>emotionInfo({...base,...r.overrides},r)),different=emotions.filter(e=>e.on!==base.preserveEmotion).length;
+  const incompatible=emotions.some(e=>!e.supported||e.fixed&&!base.preserveEmotion);
+  const parts=[];if(voices)parts.push(`音色另设 ${voices} 项`);if(different)parts.push(`情绪与默认不同 ${different} 项`);
+  if(different&&incompatible)parts.push('含不支持或固定录音项，请调整选择');
+  $('voice-scope').hidden=!parts.length;$('voice-scope-text').textContent=parts.join(' · ');
+  $('apply-emotion').hidden=!different;$('apply-emotion').disabled=incompatible||!!state.operation||!!state.storageError||rows.some(r=>state.jobs.some(j=>j.rowId===r.id&&['queued','running'].includes(j.status)));
+}
 function render(){
   if(state.backgroundError&&state.backgroundError!==lastBackgroundError){lastBackgroundError=state.backgroundError;toast(state.backgroundError,true);}
   // 历史只在用户主动打开时显示；后台状态推送也不能把首屏重新展开。
@@ -48,7 +63,10 @@ function render(){
   $('session-count').textContent=state.sessions.length;
   $('sessions').innerHTML=state.sessions.map(s=>`<button class="session-item ${s.id===sessionId?'active':''}" data-session="${esc(s.id)}"><b>${esc(s.name)}</b><small>${esc(sessionSummary(s))}</small></button>`).join('')||'<p class="muted empty-side">读取声音后，批次会保存在这里。</p>';
   $('role-list').innerHTML=state.roles.slice(0,4).map(r=>`<button class="role-pill" data-role="${esc(r.id)}"><span class="role-dot">${esc(r.name.slice(0,1))}</span>${esc(r.name)}</button>`).join('')||'<p class="muted empty-side">保存角色，下次直接使用。</p>';
-  renderClips();$('session-title').textContent=s?s.name:'声音工作室';$('session-subtitle').textContent=s?`${s.context.timeline} · ${s.clips.length} 个原始片段，位置与间隔自动保留`:'';
+  renderClips();$('session-title').textContent=s?s.name:'声音工作室';
+  // 多时间线读取不会切换达芬奇当前视图，标题必须来自素材绑定而非当前播放头。
+  const sourceTimelines=[...new Set((s?.clips||[]).map(c=>c.binding.timelineName).filter(Boolean))];
+  $('session-subtitle').textContent=s?`${sourceTimelines.length>1?sourceTimelines.length+' 条时间线':sourceTimelines[0]||s.context.timeline} · ${s.clips.length} 个原始片段，位置与间隔自动保留`:'';
   const shown=visibleRows(),hidden=selected().filter(r=>!shown.includes(r)).length;
   $('selection-count').textContent=s?`${selected().length} / ${s.rows.length} 项已选`:'0 句台词';
   $('hidden-selection').hidden=!hidden;$('hidden-selection').textContent=`其中 ${hidden} 项在其他片段`;$('select-visible').hidden=!hidden;
@@ -73,29 +91,22 @@ function render(){
   $('prepare-open').disabled=!s||!!op||!s.clips.some(c=>c.selected!==false);
   $('translate-open').disabled=!selected().some(r=>r.kind!=='performance')||!!op;$('regenerate').disabled=!selected().length;$('retry-failed').disabled=!selected().some(r=>['failed','cancelled','interrupted'].includes(jobFor(r)?.status));
   document.querySelectorAll('.step').forEach((e,i)=>e.classList.toggle('active',i===0||i===1&&!!s?.rows.length||i===2&&complete.length>0));
-  $('apply-voice').disabled=!selected().length;renderTimeline();renderProviderStatus();
+  $('apply-voice').disabled=!selected().length;renderTimeline();renderProviderStatus();renderVoiceScope();
   for(const id of ['generate','regenerate','fill','translate-open','apply-voice'])$(id).title=`作用于全部已选 ${selected().length} 项${hidden?`（含 ${hidden} 项当前隐藏）`:''}`;
   if(state.storageError)document.querySelectorAll('#scan,#add-playhead,#analyze,#prepare-open,#generate,#audition,#fill,#regenerate,#retry-failed,#apply-voice,#translate-open,#mute,#restore,[data-generate],[data-analyze]').forEach(b=>b.disabled=true);
 }
 function renderClips(){
-  const s=session(),clips=s?.clips||[],byClip=new Map(),baseOptions=options();$('clip-count').textContent=clips.length;
+  const s=session(),clips=s?.clips||[],byClip=new Map();$('clip-count').textContent=clips.length;
   // 片段可能包含数百句，先按片段分组，避免每张卡反复扫描全部句子和任务。
   for(const row of s?.rows||[]){if(!byClip.has(row.clipId))byClip.set(row.clipId,[]);byClip.get(row.clipId).push(row);}
-  const busyRows=new Set(state.jobs.filter(j=>['queued','running'].includes(j.status)).map(j=>j.rowId));
-  const identity=p=>p.voiceMode==='original'?'original':p.voiceMode==='reference'?'reference:'+p.referenceRoleId:'preset:'+p.provider+':'+p.voiceId;
   $('clips').innerHTML=clips.length?clips.map(c=>{
     // 兼容旧批次的 silence 字段，只把它解释为“没有识别文字”。
     const noTranscript=c.status==='ready'&&(c.noTranscript??c.silence);
-    const rows=byClip.get(c.id)||[],busy=!!state.operation||rows.some(r=>busyRows.has(r.id));
+    const rows=byClip.get(c.id)||[];
     const status=rows.some(r=>r.kind==='performance')?'整段已读取':noTranscript?'未识别出台词':({pending:'待分析',reading:'分析中',ready:'已分析',failed:'分析失败',cancelled:'已停止',interrupted:'可继续分析'}[c.status]||c.status);
-    const base=c.voice?{...baseOptions,...c.voice}:baseOptions;
-    const mixed=rows.some(r=>identity({...baseOptions,...r.overrides})!==identity(base));
-    const label=c.voice?.voiceMode==='original'?'原片段音色':c.voice?.voiceMode==='reference'?state.roles.find(r=>r.id===c.voice.referenceRoleId)?.name||'参考样音待选择':referenceLabel({overrides:{}});
     return `<div class="clip ${c.selected!==false?'selected':''} ${activeClipId===c.id?'active':''}" data-clip="${esc(c.id)}">
-      <button class="voice-add" data-clip-reference="${esc(c.id)}" aria-label="为片段 ${esc(c.binding.name)} 设置音色" title="设置整段音色 · ${esc(label)}" ${busy?'disabled':''}><span aria-hidden="true">＋</span></button>
       <div class="clip-heading-line"><input type="checkbox" data-select-clip="${esc(c.id)}" aria-label="选择片段 ${esc(c.binding.name)}" ${c.selected!==false?'checked':''}><button class="clip-title" title="${esc(c.binding.name)} · 点击只看此片段">${esc(c.binding.name)}</button></div>
       <small>A${c.binding.trackIndex} · ${tc(c.binding.start,c.binding.fps)} · ${status}</small>
-      <small class="clip-voice-label" title="整段默认：${esc(label)}${mixed?'；部分句子另设音色，点击加号可重新统一':''}">音色：${esc(label)}${mixed?' · 部分另设':''}</small>
       ${session().filter?.timelineIds?.length>1?`<small>${esc(c.binding.timelineName)}</small>`:''}
       ${c.sourceFile?`<button class="listen clip-listen" data-listen-clip="${esc(c.id)}" aria-label="试听完整原声：${esc(c.binding.name)}" aria-pressed="false">${icon('play')}完整原声</button>`:''}</div>`;
   }).join(''):'<p class="empty-note">移动播放头，添加声音片段。</p>';syncPlayback();
@@ -110,8 +121,10 @@ function priorVoiceNotice(job,p){
   if(job?.status!=='complete')return '';
   // 上方选择只影响下一次生成；已有音频不能因界面默认值变化被标成“原音色”。
   const before=job.params||{},mode=before.voiceMode||(before.provider==='runninghub'?'original':'preset');
+  const sameEmotion=emotionInfo(before).on===emotionInfo(p).on;
   const same=before.provider===p.provider&&mode===p.voiceMode&&(mode==='original'||mode==='reference'?mode==='original'||before.referenceRoleId===p.referenceRoleId:before.voiceId===p.voiceId);
-  if(same)return '';
+  if(same&&sameEmotion)return '';
+  if(same)return `<p class="row-warning result-emotion-note">已有声音：${esc(emotionInfo(before).label)} · 当前情绪设置待生成</p>`;
   const label=mode==='original'?'原句音色':mode==='reference'?'参考音色':(providerNames[before.provider]||'平台')+'音色';
   return `<p class="row-warning result-voice-note" title="切换设置不会改写已有音频。生成新版本后，再试听与回填。">已有声音：${esc(label)} · 当前音色设置待生成</p>`;
 }
@@ -129,6 +142,9 @@ function taskText(r,i){
   return `<div class="original-line"><span class="text-label">原词</span><p>${esc(r.originalText)}</p></div><div class="edit-line"><span class="text-label">新词</span><textarea aria-label="第 ${i+1} 句台词" data-text="${r.id}" rows="1" spellcheck="false" aria-invalid="${!r.text.trim()}">${esc(r.text)}</textarea></div>${!r.text.trim()?'<p class="row-error">台词为空：补上文字，或取消勾选；呼吸等表演请用整段换声。</p>':''}`;
 }
 function renderRows(){
+  renderVoiceScope();
+  // 后台推送和鼠标释放都会刷新句子；保留已展开项，避免用户刚点开设置就被折叠。
+  const expandedOverrides=new Set([...$('rows').querySelectorAll('.row-override[open]')].map(el=>el.closest('[data-row]').dataset.row));
   const s=session();if(!s){$('rows').innerHTML='<div class="welcome"><h2>添加声音，开始改词配音</h2><p>点击左侧“＋ 播放头片段”</p></div>';return;}
   if(!s.rows.length||activeClipId&&!s.rows.some(r=>r.clipId===activeClipId)){
     const clips=activeClipId?s.clips.filter(c=>c.id===activeClipId):s.clips,ready=clips.length&&clips.every(c=>c.status==='ready');
@@ -142,9 +158,11 @@ function renderRows(){
     const duration=(r.frames*r.binding.fps.d/r.binding.fps.n).toFixed(2),timing=job?.status==='complete'?`${job.duration.toFixed(2)}s / 原 ${duration}s`:`原声 ${duration}s`;
     const heading=r.clipId!==lastClip?`<div class="clip-heading">A${r.binding.trackIndex} · ${esc(r.binding.name)}</div>`:'';lastClip=r.clipId;
     const resumable=(job?.remoteTaskId||job?.generatedFile)&&!job.remoteTerminal&&['failed','cancelled','interrupted'].includes(job.status);
-    const p={...options(),...r.overrides},canEmotion=['runninghub','eleven'].includes(p.provider)&&!(p.provider==='runninghub'&&p.model==='convert');
-    return heading+`<article class="sentence ${r.selected?'selected':''}" data-row="${esc(r.id)}"><div class="sentence-top"><input type="checkbox" aria-label="选择第 ${i+1} 句" data-select="${r.id}" ${r.selected?'checked':''}><span class="sentence-number">${String(i+1).padStart(2,'0')}</span><span class="sentence-time">${tc(r.binding.start+r.offset,r.binding.fps)}</span>${s.filter?.timelineIds?.length>1?`<span class="timeline-chip" title="${esc(r.binding.timelineName)}">${esc(r.binding.timelineName)}</span>`:''}<button class="row-reference" data-reference="${r.id}" title="为本句单独设置音色">${esc(referenceLabel(r))} ▾</button><span class="status ${job?.status||''} ${stale?'warning':''}">${status}</span></div>${taskText(r,i)}<div class="sentence-bottom"><button class="listen" data-listen="source" data-rowid="${r.id}">${icon('play')}原声</button><button class="listen new" data-listen="new" data-rowid="${r.id}" ${job?.status==='complete'?'':'disabled'}>${icon('play')}新声</button><button class="row-action" data-record="${r.id}" title="录一段表演，只用于本句">${icon('mic')}录表演</button><button class="row-action" data-compare="${r.id}" ${jobs.some(j=>j.status==='complete')?'':'disabled'}>对比</button>${jobs.length>1?`<select class="row-take" aria-label="第 ${i+1} 句版本" data-take="${r.id}">${jobs.map((j,k)=>`<option value="${j.id}" ${j.id===job?.id?'selected':''}>版本 ${jobs.length-k}${j.fill?' · 已回填':''}${j.status==='complete'?'':' · '+({failed:'失败',running:'生成中',queued:'排队',cancelled:'取消',interrupted:'中断'}[j.status]||j.status)}</option>`).join('')}</select>`:''}<button class="row-action" data-generate="${r.id}" title="生成本句 · ⌘/Ctrl + Enter" ${['running','queued'].includes(job?.status)?'disabled':''}>${job?.submissionPending&&!job.remoteTaskId&&!job.generatedFile&&['failed','cancelled','interrupted'].includes(job.status)?'核对任务':resumable?'继续取回':job?.status==='complete'?'重新生成':'生成本句'}</button><button class="text-button row-file" data-file="${job?.id||''}" ${job?.status==='complete'?'':'disabled'} title="${esc(job?.file||'生成后可查看文件')}">文件位置</button><span class="timing ${job?.timing||''}">${timing}</span></div>${priorVoiceNotice(job,p)}${performanceLine(r,p)}${job?.error||job?.fillError||job?.fill?.warning?`<p class="${job.fillError||job.error?'row-error':'row-warning'}">${esc(job.fillError||job.error||job.fill?.warning)}</p>`:''}${job?.fillFitFailed?`<button class="text-button" data-fill-full="${job.id}">改用完整声音回填</button>`:''}${stale?'<p class="row-warning">已修改台词或声音，生成新版本后回填。旧声音仍可试听。</p>':''}<details class="row-override"><summary>本句设置 ${Object.keys(r.overrides||{}).length?'· 已单独设置':''}</summary><div class="override-grid"><label class="field"><span>本句音色 ID（平台音色）</span><input data-voice-override="${r.id}" value="${esc(r.overrides?.voiceId||'')}" placeholder="跟随上方音色"></label><label class="field"><span>参考原声情绪</span><select data-emotion-override="${r.id}" ${canEmotion?'':'disabled'}><option value="inherit" ${r.overrides?.preserveEmotion===undefined?'selected':''}>跟随上方设置</option><option value="true" ${r.overrides?.preserveEmotion===true?'selected':''}>开启</option><option value="false" ${r.overrides?.preserveEmotion===false?'selected':''}>关闭</option></select></label><button class="text-button" data-reset-row="${r.id}">恢复跟随上方设置</button></div></details></article>`;
-  }).join('');syncPlayback();
+    const p={...options(),...r.overrides},emotion=emotionInfo(p,r),canEmotion=!r.performance?.enabled&&['runninghub','eleven'].includes(p.provider)&&!(p.provider==='runninghub'&&p.model==='convert');
+    return heading+`<article class="sentence ${r.selected?'selected':''}" data-row="${esc(r.id)}"><div class="sentence-top"><button class="voice-add row-reference" data-reference="${r.id}" aria-label="为第 ${i+1} 句选择音色" title="${esc(referenceLabel(r))} · 从时间线或本地选择音色" ${state.operation||['running','queued'].includes(job?.status)?'disabled':''}><span aria-hidden="true">＋</span></button><input type="checkbox" aria-label="选择第 ${i+1} 句" data-select="${r.id}" ${r.selected?'checked':''}><span class="sentence-number">${String(i+1).padStart(2,'0')}</span><span class="sentence-time">${tc(r.binding.start+r.offset,r.binding.fps)}</span>${s.filter?.timelineIds?.length>1?`<span class="timeline-chip" title="${esc(r.binding.timelineName)}">${esc(r.binding.timelineName)}</span>`:''}<span class="row-voice-label" title="${esc(referenceLabel(r))}">${esc(referenceLabel(r))}</span><span class="row-emotion" title="本句下次生成实际使用的情绪设置">${esc(emotion.label)}</span><span class="status ${job?.status||''} ${stale?'warning':''}">${status}</span></div>${taskText(r,i)}<div class="sentence-bottom"><button class="listen" data-listen="source" data-rowid="${r.id}">${icon('play')}原声</button><button class="listen new" data-listen="new" data-rowid="${r.id}" ${job?.status==='complete'?'':'disabled'}>${icon('play')}新声</button><button class="row-action" data-record="${r.id}" title="录一段表演，只用于本句">${icon('mic')}录表演</button><button class="row-action" data-compare="${r.id}" ${jobs.some(j=>j.status==='complete')?'':'disabled'}>对比</button>${jobs.length>1?`<select class="row-take" aria-label="第 ${i+1} 句版本" data-take="${r.id}">${jobs.map((j,k)=>`<option value="${j.id}" ${j.id===job?.id?'selected':''}>版本 ${jobs.length-k}${j.fill?' · 已回填':''}${j.status==='complete'?'':' · '+({failed:'失败',running:'生成中',queued:'排队',cancelled:'取消',interrupted:'中断'}[j.status]||j.status)}</option>`).join('')}</select>`:''}<button class="row-action" data-generate="${r.id}" title="生成本句 · ⌘/Ctrl + Enter" ${['running','queued'].includes(job?.status)?'disabled':''}>${job?.submissionPending&&!job.remoteTaskId&&!job.generatedFile&&['failed','cancelled','interrupted'].includes(job.status)?'核对任务':resumable?'继续取回':job?.status==='complete'?'重新生成':'生成本句'}</button><button class="text-button row-file" data-file="${job?.id||''}" ${job?.status==='complete'?'':'disabled'} title="${esc(job?.file||'生成后可查看文件')}">文件位置</button><span class="timing ${job?.timing||''}">${timing}</span></div>${priorVoiceNotice(job,{...p,...(r.performance?.enabled?{performanceFile:r.performance.file}:{})})}${performanceLine(r,p)}${job?.error||job?.fillError||job?.fill?.warning?`<p class="${job.fillError||job.error?'row-error':'row-warning'}">${esc(job.fillError||job.error||job.fill?.warning)}</p>`:''}${job?.fillFitFailed?`<button class="text-button" data-fill-full="${job.id}">改用完整声音回填</button>`:''}${stale?'<p class="row-warning">已修改台词或声音，生成新版本后回填。旧声音仍可试听。</p>':''}<details class="row-override"><summary>本句设置 ${Object.keys(r.overrides||{}).length?'· 已单独设置':''}</summary><div class="override-grid"><label class="field"><span>本句音色 ID（平台音色）</span><input data-voice-override="${r.id}" value="${esc(r.overrides?.voiceId||'')}" placeholder="跟随上方音色"></label><label class="field"><span>参考原声情绪</span><select data-emotion-override="${r.id}" ${canEmotion?'':'disabled'}><option value="inherit" ${r.overrides?.preserveEmotion===undefined?'selected':''}>跟随上方设置</option><option value="true" ${r.overrides?.preserveEmotion===true?'selected':''}>开启</option><option value="false" ${r.overrides?.preserveEmotion===false?'selected':''}>关闭</option></select></label><button class="text-button" data-reset-row="${r.id}">恢复跟随上方设置</button></div></details></article>`;
+  }).join('');
+  for(const el of $('rows').querySelectorAll('.row-override'))el.open=expandedOverrides.has(el.closest('[data-row]').dataset.row);
+  syncPlayback();
 }
 function renderTimeline(){
   const rows=session()?.rows||[],strip=$('mini-timeline');strip.replaceChildren();
@@ -164,7 +182,7 @@ function renderProviderStatus(){const p=$('provider').value,saved=state.credenti
   const follows=['runninghub','eleven'].includes(p),convert=p==='runninghub'&&$('model').value==='convert';
   $('emotion').disabled=!follows||convert;
   $('emotion-original').hidden=follows;
-  const help=convert?'已固定跟随录音表演；修改台词请选“原音色改台词”':follows?'参考原句或本句录制的表演；生成后试听确认':'当前引擎未接入原录音情绪跟随，可点“用原音色跟随”切换 RunningHub';
+  const help=convert?'已固定跟随录音表演；修改台词请选“原音色改台词”':follows?'上方为默认设置；每句实际状态见句子标注，可单独应用情绪到所选':'当前引擎未接入原录音情绪跟随，可点“用原音色跟随”切换 RunningHub';
   $('emotion').title=help;document.querySelector('.switch-line').title=help;
   if(p==='runninghub'){$('emotion-note').textContent=convert?'整段跟随录音表演 · 不改词':$('voice-mode').value==='original'?'每句使用自己的原声 · 可修改新词':'参考音色与原声表演分别使用';if(convert)$('emotion').setAttribute('aria-checked','true');}
   else $('emotion-note').textContent=p==='eleven'?'情绪换声需保留原台词':p==='volc'?'文字情绪／样音风格，不跟随原录音':'当前引擎未接入原录音情绪跟随';
@@ -268,14 +286,23 @@ bind('export-recovery',async()=>{const result=await request('exportRecovery');if
 async function submitGeneration(payload){
   const uncertain=state.jobs.filter(j=>j.sessionId===payload.sessionId&&payload.rowIds.includes(j.rowId)&&j.submissionPending&&!j.remoteTaskId&&!j.generatedFile&&!j.uncertaintyAcknowledged&&['failed','cancelled','interrupted'].includes(j.status));
   if(uncertain.length){simple('先核对云端任务',`<p>${uncertain.length} 项请求没有取得明确结果，可能已经产生用量。</p><p>请先在平台任务列表核对。继续会创建新版本，可能再次计费。</p>`,async()=>{await request('generate',{...payload,acknowledgeUncertain:uncertain.map(j=>j.id)});toast('已按确认创建新版本。');},'已核对，创建新版本','关闭窗口不会重新提交。');return false;}
-  await request('generate',payload);return true;
+  return request('generate',payload);
 }
 function validateTexts(rows){
   const empty=rows.find(r=>r.kind!=='performance'&&!r.text.trim());if(!empty)return;
   activeClipId=empty.clipId;render();const input=document.querySelector(`[data-text="${empty.id}"]`);input?.focus();input?.scrollIntoView({block:'center'});
   throw Error('有空台词，已定位；补上文字或取消勾选后再生成。');
 }
-async function generate(first=false,failed=false,force=false){await flushEdits();const rows=selected().filter(r=>!failed||['failed','cancelled','interrupted'].includes(jobFor(r)?.status));const ids=(first?rows.slice(0,1):rows).map(r=>r.id);if(!ids.length)throw Error('没有符合条件的句子');validateTexts(first?rows.slice(0,1):rows);const resume=failed?rows.filter(r=>(jobFor(r)?.remoteTaskId||jobFor(r)?.generatedFile)&&!jobFor(r)?.remoteTerminal):[];for(const r of resume)await request('resumeJob',{jobId:jobFor(r).id});const remaining=ids.filter(id=>!resume.some(r=>r.id===id));for(const id of remaining)takeChoice.delete(id);if(remaining.length&&!await submitGeneration({sessionId,rowIds:remaining,options:options(),force:failed||force}))return;toast(first?'已提交首句试听，生成完成后点击“新声”。':`已提交 ${ids.length} 句配音。`);}
+async function generate(first=false,failed=false,force=false){
+  await flushEdits();const rows=selected().filter(r=>!failed||['failed','cancelled','interrupted'].includes(jobFor(r)?.status));const ids=(first?rows.slice(0,1):rows).map(r=>r.id);if(!ids.length)throw Error('没有符合条件的句子');validateTexts(first?rows.slice(0,1):rows);
+  const resume=failed?rows.filter(r=>(jobFor(r)?.remoteTaskId||jobFor(r)?.generatedFile)&&!jobFor(r)?.remoteTerminal):[];for(const r of resume)await request('resumeJob',{jobId:jobFor(r).id});
+  const remaining=ids.filter(id=>!resume.some(r=>r.id===id));for(const id of remaining)takeChoice.delete(id);
+  // 引擎会复用相同参数的结果；按返回任务判断反馈，不能把防重命中说成再次提交。
+  const before=new Set(state.jobs.map(j=>j.id)),jobs=remaining.length?await submitGeneration({sessionId,rowIds:remaining,options:options(),force:failed||force}):[];if(jobs===false)return;
+  const created=jobs.filter(j=>!before.has(j.id)).length,reused=jobs.filter(j=>before.has(j.id)&&j.status==='complete').length,active=jobs.filter(j=>before.has(j.id)&&['running','queued'].includes(j.status)).length,parts=[];
+  if(created)parts.push(first?'已提交首句试听':`已提交 ${created} 句配音`);if(reused)parts.push(`已复用 ${reused} 句已有声音`);if(active)parts.push(`${active} 句已在生成，未重复提交`);if(resume.length)parts.push(`继续取回 ${resume.length} 句`);
+  toast((parts.join('；')||'所选任务已处理')+'。'+(first?'点击“新声”试听。':''));
+}
 bind('regenerate',()=>generate(false,false,true));bind('audition',()=>generate(true));bind('generate',()=>generate());bind('retry-failed',()=>generate(false,true));bind('cancel',()=>request('cancel'));
 bind('fill',async()=>{await flushEdits();const jobIds=selected().filter(r=>jobFor(r)?.status==='complete'&&jobFor(r).revision===r.revision).map(r=>jobFor(r).id);const results=await request('fill',{jobIds,fit:$('fit').value==='fit'});const failed=results.filter(r=>!r.ok);toast(failed.length?`${results.length-failed.length} 句回填成功，${failed.length} 句失败，请查看句子下方提示。`:`已回填 ${results.length} 句，原声音保留。`,!!failed.length);});
 for(const [button,muted] of [['mute',true],['restore',false]])bind(button,async()=>{if(!sessionId)throw Error('请先读取声音');const clipIds=session().clips.filter(c=>c.selected!==false).map(c=>c.id);const result=await request('mute',{sessionId,muted,clipIds});const errors=result.filter(x=>x.error),done=result.filter(x=>!x.error&&!x.skipped).length;toast(errors.length?errors.map(x=>x.error).join('；'):(muted?'已静音':'已恢复')+`所选 ${done} 段原声`,!!errors.length);});
@@ -317,6 +344,7 @@ $('model').onchange=()=>{renderProviderStatus();renderRows();};
 $('provider').onchange=()=>action(()=>changeProvider());$('voice-select').onchange=()=>{voiceChanged();renderClips();renderRows();};
 bind('refresh-voices',async()=>{const v=options().voiceId;voices=await request('voices',{provider:$('provider').value});renderVoices(v);toast(`已读取 ${voices.length} 个音色。`);});
 $('emotion').onclick=()=>{$('emotion').setAttribute('aria-checked',$('emotion').getAttribute('aria-checked')==='true'?'false':'true');renderRows();};
+bind('apply-emotion',async()=>{await flushEdits();const result=await request('applyEmotion',{sessionId,rowIds:selected().map(r=>r.id),preserveEmotion:options().preserveEmotion,options:options()});toast(`已更新 ${result.count} 项情绪设置，角色音色不变。`);});
 // “原音色改词”必须回到文字合成工作流；不能沿用整段转换，否则新词不会生效。
 async function useOriginalVoice(preserveEmotion=false){
   $('provider').value='runninghub';await changeProvider();currentRole=null;
@@ -368,7 +396,6 @@ async function flushEdits(){
 bind('new-session',()=>changeSource(()=>activateSession(null,{resetVoice:true})));
 bind('source-cancel',()=>request('cancel'));
 $('clips').onclick=e=>action(async()=>{
-  const reference=e.target.closest('[data-clip-reference]');if(reference)return openReferencePicker(null,reference.dataset.clipReference);
   const check=e.target.closest('[data-select-clip]');if(check)return request('selectClip',{sessionId,clipId:check.dataset.selectClip,selected:check.checked});
   const listen=e.target.closest('[data-listen-clip]');if(listen){const clip=session().clips.find(c=>c.id===listen.dataset.listenClip);return play({sessionId,clipId:clip.id},'完整原声 · '+clip.binding.name);}
   const clip=e.target.closest('[data-clip]');if(clip){await flushEdits();activeClipId=activeClipId===clip.dataset.clip?null:clip.dataset.clip;render();}
@@ -470,7 +497,7 @@ async function openComparison(rowId){
     chosen=jobs.find(j=>j.id===$('compare-version').value);const chosenId=chosen.id;
     const url=await request('audio',{jobId:chosen.id});if(!$('compare-new')||chosen.id!==chosenId)return;
     $('compare-text').textContent=chosen.params.text||(row.kind==='performance'?eventNames[row.eventType]+' · 角色结果':row.text);$('compare-new').src=url;
-    $('compare-meta').textContent=chosen.duration.toFixed(2)+' 秒'+(chosen.revision!==row.revision?' · 旧台词/声音版本，仅可试听':'');
+    $('compare-meta').textContent=chosen.duration.toFixed(2)+' 秒 · '+emotionInfo(chosen.params).label+(chosen.revision!==row.revision?' · 旧台词/声音版本，仅可试听':'');
     $('simple-submit').disabled=chosen.revision!==row.revision;
     if(chosen.params.performanceFile){const referenceURL=await request('audio',{jobId:chosen.id,performance:true});if(!$('compare-performance')||chosen.id!==chosenId)return;$('compare-performance').src=referenceURL;$('compare-performance-panel').hidden=false;}
   }
@@ -516,6 +543,7 @@ async function demoRequest(method,p={}){
   if(method==='setWorkspaceExpanded')return {expanded:p.expanded};
   if(method==='state')return state;
   if(method==='context')return {project:'山海之间 · 第三集',timeline:'EP03_SC12_对白精修',timecode:'01:00:12:08',tracks:[{index:1,name:'林舟 · 原声',count:3},{index:2,name:'阿遥 · 原声',count:2}]};
+  if(method==='applyEmotion'){for(const row of session().rows)if(p.rowIds.includes(row.id)){if((row.overrides.preserveEmotion??p.options.preserveEmotion)!==p.preserveEmotion)row.revision++;row.overrides.preserveEmotion=p.preserveEmotion;}render();return {count:p.rowIds.length};}
   if(method==='applyVoice'){for(const row of state.sessions[0].rows)if(p.rowIds.includes(row.id)){row.overrides={...p.options};row.revision++;}render();return {count:p.rowIds.length};}
   if(method==='selectTake'){const row=state.sessions[0].rows.find(r=>r.id===p.rowId);row.preferredJobId=p.jobId;return row;}
   if(method==='selectClip'){const c=state.sessions[0].clips.find(c=>c.id===p.clipId);c.selected=p.selected;for(const row of state.sessions[0].rows)if(row.clipId===c.id)row.selected=p.selected;render();return c;}

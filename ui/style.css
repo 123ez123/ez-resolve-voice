@@ -27,11 +27,10 @@ button{transition:background .14s,border-color .14s,box-shadow .14s,transform .1
 .workspace.source-only #role-list:has(.empty-side){display:none}
 .source-activity{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--border);font-size:11px;color:var(--accent-text)}
 .source-activity span{flex:1}.source-activity button{color:var(--warning)}
-/* 左侧片段加号设置整段；右侧原有单句入口继续支持局部调整。 */
-.clip{grid-template-columns:36px minmax(0,1fr);gap:5px 8px}
-.clip-heading-line{grid-column:2;display:flex;align-items:center;gap:4px;min-width:0}.clip-heading-line input{flex-shrink:0}
-.clip-voice-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.clip>.voice-add{grid-column:1;grid-row:1 / span 2}
+/* 音色在分析后的每条声音前选择；侧栏只管理待处理素材。 */
+.clip{grid-template-columns:minmax(0,1fr);gap:5px}.clip small,.clip .clip-listen{grid-column:1}
+.clip-heading-line{grid-column:1;display:flex;align-items:center;gap:4px;min-width:0}.clip-heading-line input{flex-shrink:0}
+.row-voice-label{max-width:205px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sentence-top>.voice-add{flex-shrink:0;align-self:center}
 .sentence-top{flex-wrap:wrap}
 .voice-add{width:36px;height:36px;padding:0;display:grid;place-items:center;align-self:start;border:1px dashed var(--accent-border);background:var(--accent-subtle);color:var(--accent-text);font-size:25px;line-height:1}
 .voice-add:hover:not(:disabled){border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 3px #b6f35a12}
@@ -54,3 +53,6 @@ body.compact{min-width:360px}.compact .sidebar{width:100%;padding:16px}.compact 
 
 /* 异常和范围只在需要时出现；不用常驻长说明占用编辑空间。 */
 .storage-alert{padding:10px 16px;border-bottom:1px solid var(--warning);color:var(--warning);font-size:12px;background:#322619;display:flex;align-items:center;gap:12px;flex-wrap:wrap}.storage-alert span{flex:1;min-width:220px}.storage-alert button{font-size:11px}.hidden-selection{color:var(--warning);font-size:11px}.editor-toolbar{flex-wrap:wrap;gap:8px}.section-label #new-session{margin-left:auto}textarea[aria-invalid="true"]{border-color:var(--warning)}.compact .storage-alert{font-size:11px}
+
+/* 有覆盖设置时才提示；实际表演状态靠近每句音色，不堆在首屏。 */
+.voice-scope{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:#e9b259;font-size:11px;margin:-3px 0 8px}.voice-scope button{padding:3px 7px;color:#e9b259}.row-emotion{font-size:10px;color:var(--muted);white-space:nowrap}.sentence-top{flex-wrap:wrap}
