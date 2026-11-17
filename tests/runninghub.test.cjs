@@ -31,3 +31,7 @@ test('RunningHub 网络提交失败不自动重发，账户测试不生成声音
  await assert.rejects(()=>p.runninghub.post('/openapi/v2/run/ai-app/test',{}),/未自动重发/);assert.equal(count,1);
  p.fetch=async(url,o)=>{assert.ok(url.endsWith('/uc/openapi/accountStatus'));assert.equal(JSON.parse(o.body).apikey,'test-not-real');return response({code:0,data:{}});};assert.match((await p.runninghub.test()).message,/账户连接成功/);
 });
+test('RunningHub 上传后保存提交意图失败，不启动付费工作流',async t=>{
+ const {file,dir}=fixture(t);let paid=0;const p=new Providers(vault,{fetchImpl:async url=>{if(url.includes('/run/'))paid++;return response({code:0,data:{download_url:'https://example.com/ref.wav'}});}});
+ await assert.rejects(p.synthesize({provider:'runninghub',model:'indextts2',text:'测试',sourceFile:file,referenceFile:file},{outputDir:dir,onSubmitting:()=>{throw Error('磁盘保存失败');}}),/磁盘/);assert.equal(paid,0);
+});

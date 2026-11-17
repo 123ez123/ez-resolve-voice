@@ -39,3 +39,11 @@ test('不支持的原声情绪请求明确拒绝，不静默忽略',async()=>{
   let calls=0;const p=new Providers(vault,{fetchImpl:async()=>{calls++;}});
   await assert.rejects(p.synthesize({provider:'volc',voiceId:'x',text:'你好',preserveEmotion:true}),/没有接入/);assert.equal(calls,0);
 });
+test('付费请求先持久化提交意图；保存失败不发请求，HTTP 拒绝可明确区分',async()=>{
+ let calls=0;const p=new Providers(vault,{fetchImpl:async()=>{calls++;return response('denied',{},401);}});
+ for(const provider of ['volc','minimax','fish','eleven'])await assert.rejects(p.synthesize({provider,voiceId:'actor',text:'测试'},{onSubmitting:()=>{throw Error('保存失败');}}),/保存失败/);
+ assert.equal(calls,0);await assert.rejects(p.synthesize({provider:'fish',voiceId:'actor',text:'测试'},{onSubmitting:()=>{}}),e=>e.definitelyRejected===true);assert.equal(calls,1);
+});
+test('角色复刻请求前必须保存意图，失败零上传',async()=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'ez-clone-'));try{const file=path.join(dir,'ref.wav');fs.writeFileSync(file,'sample');let calls=0;const p=new Providers(vault,{fetchImpl:async()=>{calls++;return response({});}});for(const provider of ['volc','minimax','fish','eleven'])await assert.rejects(p.clone({provider,voiceId:'S_test',file,name:'测试'},{onSubmitting:()=>{throw Error('先保存失败');}}),/保存失败/);assert.equal(calls,0);}finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

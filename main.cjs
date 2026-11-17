@@ -2,7 +2,7 @@ const {app,BrowserWindow,ipcMain,dialog,safeStorage,protocol,net,shell,systemPre
 const path=require('node:path');
 const fs=require('node:fs');
 const {pathToFileURL}=require('node:url');
-const {Vault}=require('./lib/store.cjs');
+const {Vault,atomic}=require('./lib/store.cjs');
 const {Media}=require('./lib/media.cjs');
 const {Engine}=require('./lib/engine.cjs');
 const {ResolveBridge}=require('./lib/resolve.cjs');
@@ -13,7 +13,13 @@ const {WorkspaceWindow}=require('./lib/workspace-window.cjs');
 protocol.registerSchemesAsPrivileged([{scheme:'ez-audio',privileges:{standard:true,secure:true,stream:true,supportFetchAPI:true}}]);
 app.setName('EZ Voice');
 app.setPath('userData',path.join(app.getPath('appData'),'EZ Voice','browser'));
-let window,workflow,engine,luaClient;
+let window,workflow,engine,luaClient,allowUnsavedExit=false;
+function mayClose(){
+  if(!engine?.storageError||allowUnsavedExit)return true;
+  const options={type:'warning',title:'还有未保存的工作',message:'当前记录还没有写入磁盘',detail:'请先重试保存或导出恢复副本。直接退出可能丢失最近编辑和云任务号。',buttons:['返回保存','仍然退出'],defaultId:0,cancelId:0};
+  const choice=window&&!window.isDestroyed()?dialog.showMessageBoxSync(window,options):dialog.showMessageBoxSync(options);
+  allowUnsavedExit=choice===1;return allowUnsavedExit;
+}
 const primary=app.requestSingleInstanceLock();
 if(!primary)app.quit();
 app.on('second-instance',()=>{if(window){if(window.isMinimized())window.restore();window.show();window.focus();}});
@@ -32,7 +38,7 @@ if(primary)app.whenReady().then(async()=>{
       const bridgeDir=fs.realpathSync(bridgeArg.slice('--ez-bridge='.length));
       const root=path.join(dir,'ipc')+path.sep;
       if(!bridgeDir.startsWith(root))throw Error('脚本连接目录无效');
-      luaClient=new LuaClient(bridgeDir);resolve=luaClient.root;
+      luaClient=new LuaClient(bridgeDir,{onFailure:error=>engine?.storageFailed(error,'脚本连接记录保存失败，已暂停处理。请重试保存或导出副本，再从达芬奇脚本菜单重新打开。')});resolve=luaClient.root;
     }else{
       workflow=require('./WorkflowIntegration.node');
       if(!await workflow.InitializePromise('com.ez.voice'))throw Error('请从达芬奇脚本菜单重新打开');
@@ -58,6 +64,12 @@ if(primary)app.whenReady().then(async()=>{
     return net.fetch(pathToFileURL(file).href,{headers:request.headers});
   });
   const handlers={
+    retryStorage:()=>engine.retryStorage(),
+    exportRecovery:async()=>{
+      const result=await dialog.showSaveDialog(window,{title:'导出当前工作台恢复副本',defaultPath:'EZ-Voice-恢复副本.json'});
+      if(result.canceled)return {saved:false};
+      atomic(result.filePath,engine.store.data);return {saved:true};
+    },
     setWorkspaceExpanded:p=>workspaceWindow.setExpanded(p.expanded),
     prepareRecording:async()=>{
       if(process.platform==='darwin'&&!await systemPreferences.askForMediaAccess('microphone'))throw Error('麦克风权限未开启：在系统设置 → 隐私与安全性 → 麦克风中允许 Electron / 达芬奇，然后重开插件');
@@ -90,11 +102,15 @@ if(primary)app.whenReady().then(async()=>{
   ipcMain.handle('ez:request',async(event,method,payload={})=>{
     if(event.sender!==window.webContents||event.senderFrame!==window.webContents.mainFrame||event.senderFrame?.url!==uiURL)throw Error('请求来源无效');
     if(!Object.hasOwn(handlers,method))throw Error('不支持的操作');
-    try{return {ok:true,value:await handlers[method](payload)};}catch(e){const error=vault.redact(e.message);fs.appendFileSync(path.join(dir,'errors.log'),JSON.stringify({time:new Date().toISOString(),method,error})+'\n');return {ok:false,error};}
+    try{return {ok:true,value:await handlers[method](payload)};}catch(e){const error=vault.redact(e.message);try{fs.appendFileSync(path.join(dir,'errors.log'),JSON.stringify({time:new Date().toISOString(),method,error})+'\n');}catch{}return {ok:false,error};}
   });
   engine.on('change',state=>{if(!window.isDestroyed())window.webContents.send('ez:state',state);});
+  window.on('close',event=>{if(!mayClose())event.preventDefault();});
   window.once('ready-to-show',()=>window.show());window.loadURL(uiURL);
   if(workflow&&bridge)workflow.RegisterCallback('ResolveQuit',()=>app.quit());
 }).catch(e=>{dialog.showErrorBox('EZ Voice 启动失败',e.message);app.quit();});
 app.on('window-all-closed',()=>app.quit());
-app.on('before-quit',()=>{engine?.cancel();luaClient?.close();try{workflow?.CleanUp();}catch{}});
+app.on('before-quit',event=>{
+  if(!mayClose()){event.preventDefault();return;}
+  engine?.cancel();luaClient?.close();try{workflow?.CleanUp();}catch{}
+});

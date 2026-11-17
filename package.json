@@ -1,6 +1,6 @@
 {
   "name": "ez-resolve-voice",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "private": true,
   "description": "EZ Voice · 达芬奇角色配音工作台",
   "main": "main.cjs",

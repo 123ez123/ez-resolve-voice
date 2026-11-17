@@ -26,7 +26,7 @@ test('录音保存并发与过期编辑检查，不覆盖新台词，不污染�
 });
 test('状态落盘失败回滚录音绑定；准备回填时重录会阻止旧版本写入时间线',async t=>{
   const {e,row}=fixture(t);const save=e.store.save.bind(e.store);let discarded=false;e.performances.discardNew=()=>discarded=true;e.store.save=()=>{throw Error('磁盘已满');};
-  await assert.rejects(e.savePerformance({sessionId:'s',rowId:'r',revision:0}),/磁盘/);assert.equal(row.revision,0);assert.equal(row.performance,undefined);assert.equal(discarded,true);e.store.save=save;
+  await assert.rejects(e.savePerformance({sessionId:'s',rowId:'r',revision:0}),/磁盘/);assert.equal(row.revision,0);assert.equal(row.performance,undefined);assert.equal(discarded,true);e.store.save=save;e.retryStorage();
   const [j]=e.generate({sessionId:'s',rowIds:['r'],options:opts});await drain(e);let writes=0;e.bridge.fill=async()=>{writes++;return {};};e.bridge.inTimeline=async(_b,fn)=>{await e.savePerformance({sessionId:'s',rowId:'r',revision:row.revision});return fn();};
   const results=await e.fill({jobIds:[j.id]});assert.equal(results[0].ok,false);assert.equal(writes,0);
 });

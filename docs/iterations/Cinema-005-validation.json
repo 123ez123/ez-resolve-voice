@@ -1,0 +1,149 @@
+{
+  "date": "2026-11-18",
+  "iteration": "Cinema-005",
+  "releaseVersion": "0.6.0",
+  "status": "validated_with_limits",
+  "baseline": "d26063c3aa000eecc8e272525d8abda1d6e4e63e",
+  "validation": {
+    "syntaxFiles": 65,
+    "backend": {
+      "passed": 87,
+      "failed": 0
+    },
+    "ui": {
+      "passed": 58,
+      "failed": 0,
+      "workers": 2,
+      "seconds": 34.5
+    },
+    "boundaries": {
+      "passed": 18,
+      "findings": 0,
+      "errors": 0
+    },
+    "nativeResolve": {
+      "version": "Studio 21.2",
+      "isolatedTestTimeline": true,
+      "steps": [
+        {
+          "name": "真实选择静音与原状态恢复",
+          "selected": 2,
+          "unselectedUnchanged": true,
+          "repeatedMuteSafe": true,
+          "originalDisabledStillDisabled": true
+        },
+        {
+          "name": "多时间线颜色批次隔离",
+          "blue": 8,
+          "orange": 4,
+          "timelines": 2
+        },
+        {
+          "name": "真实火山识别",
+          "rows": 5
+        },
+        {
+          "name": "真实原音色改词与情绪参数",
+          "duration": 2.229125,
+          "transcriptMatched": true,
+          "remoteIdPersisted": true,
+          "submissionPendingCleared": true
+        },
+        {
+          "name": "真实原位回填与防重",
+          "frames": 154,
+          "start": 93020,
+          "track": 12
+        },
+        {
+          "name": "原始状态与用户工作台保护",
+          "sourceClips": 9,
+          "positionsColorsEnableStatesUnchanged": true,
+          "playheadRestored": true,
+          "userWorkspaceUnchanged": true
+        }
+      ],
+      "ok": true,
+      "originalCreativeProjectRestored": true
+    },
+    "cloud": {
+      "RunningHubGenerations": 1,
+      "VolcASR": true,
+      "emotionReferenceParameter": true,
+      "transcriptMatched": true,
+      "humanListening": "not_performed"
+    },
+    "visualReview": {
+      "type": "headless_fixture_not_native",
+      "compact": true,
+      "hiddenSelection": true,
+      "recoveryBanner": true,
+      "width": 420,
+      "scrollWidth": 420
+    },
+    "nativeUI": {
+      "status": "blocked_by_screen_lock",
+      "menuClickObserved": false,
+      "newNativeWindowObserved": false,
+      "installedLuaEntryInvoked": true,
+      "mainProcessAndBridgeHeartbeatVerified": true
+    }
+  },
+  "installation": {
+    "target": "/Library/Application Support/Blackmagic Design/DaVinci Resolve/Workflow Integration Plugins/com.ez.voice",
+    "launcher": "/Library/Application Support/Blackmagic Design/DaVinci Resolve/Fusion/Scripts/Utility/EZ Voice.lua",
+    "backup": "/Library/Application Support/Blackmagic Design/DaVinci Resolve/EZ Voice Backups/com.ez.voice-1794935483507",
+    "message": "安装完成。请在达芬奇「工作区 → 脚本 → EZ Voice」启动。首次安装后如菜单未更新，请保存工程并重启达芬奇。",
+    "version": "0.6.0",
+    "oneClickEntryExecuted": true,
+    "installedFilesMatched": 36,
+    "launcherMatched": true,
+    "nativeMenuClick": "blocked_by_locked_desktop"
+  },
+  "packaging": [
+    {
+      "platform": "macOS",
+      "file": "EZ-Voice-0.6.0-macOS.zip",
+      "sha256": "641e0163890d3ce36dc6ff5d6481011b90788221573522b43c7af1c683902474",
+      "bytes": 96639805,
+      "zipCRC": "pass"
+    },
+    {
+      "platform": "Windows",
+      "file": "EZ-Voice-0.6.0-Windows.zip",
+      "sha256": "2166507a79ad3c4e171458cf5af4537a5b529fff14defdd2fa10a936fa3b73bb",
+      "bytes": 50060718,
+      "zipCRC": "pass"
+    }
+  ],
+  "rollback": {
+    "code": "cinema-iteration-004",
+    "previousVersion": "0.5.2",
+    "dataBackup": "artifacts/cinema-005/backup",
+    "previousInstalledBackup": "/Library/Application Support/Blackmagic Design/DaVinci Resolve/EZ Voice Backups/com.ez.voice-1794934910982",
+    "oldPackagesRetained": true
+  },
+  "limits": [
+    "新版原生界面点击受锁屏影响未完成，不冒称通过",
+    "Windows 真机／29.97 真机／其他平台真实账号／火山复刻槽位待验",
+    "物理麦克风、真人情绪与角色一致性需对画面人工听审",
+    "签名／公证／长期运行与完整数据迁移尚未完成",
+    "异常结果核对是保守保护，不代表服务端端到端幂等保证"
+  ],
+  "localEvidence": [
+    "artifacts/cinema-005/backend-final.log",
+    "artifacts/cinema-005/ui-final.log",
+    "artifacts/cinema-005/boundaries.json",
+    "artifacts/cinema-005/native.json",
+    "artifacts/cinema-005/install-one-click.log",
+    "artifacts/cinema-005/package-validation.json"
+  ],
+  "githubCI": "等待本轮提交检查",
+  "secretAudit": {
+    "date": "2026-11-17T17:13:01.441Z",
+    "configuredSecrets": 3,
+    "scannedFiles": 193,
+    "credentialValueMatches": 0,
+    "ok": true
+  }
+}
