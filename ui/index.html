@@ -3,7 +3,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self' ez-audio: blob:; connect-src 'self' ez-audio:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>EZ Voice · 角色配音</title><link rel="stylesheet" href="style.css"></head>
 <body class="compact">
-<header class="topbar"><div class="brand"><span class="logo">EZ</span><b>声音工作室</b><span id="connection" class="connection">正在连接达芬奇</span></div><span class="edition">0.8.1</span><div class="top-actions"><button id="activity-open" title="查看最近操作结果">记录</button><button id="output-open" title="打开声音输出目录">输出文件</button><button id="settings-open" title="API 配置与输出目录">设置</button><button id="workspace-toggle" aria-expanded="false" aria-controls="workbench" title="展开或收起配音工作区">展开工作区 ›</button></div></header>
+<header class="topbar"><div class="brand"><span class="logo">EZ</span><b>声音工作室</b><span id="connection" class="connection">正在连接达芬奇</span></div><span class="edition">0.8.2</span><div class="top-actions"><button id="activity-open" title="查看最近操作结果">记录</button><button id="output-open" title="打开声音输出目录">输出文件</button><button id="settings-open" title="API 配置与输出目录">设置</button><button id="workspace-toggle" aria-expanded="false" aria-controls="workbench" title="展开或收起配音工作区">展开工作区 ›</button></div></header>
 <div id="demo-banner" hidden>界面预览 · 示例数据，不会上传声音或产生用量</div>
 <nav class="workflows" aria-label="工作模式">
 <button type="button" id="script-open" aria-label="剧本分析配音" aria-pressed="false" aria-controls="script-dialog"><span class="workflow-icon"><i data-icon="text"></i></span><span><strong>剧本分析配音</strong><small>粘贴剧本，按角色批量配音</small></span></button>
@@ -57,14 +57,16 @@
 <h2 class="visually-hidden" id="script-title">剧本分析配音</h2>
 <div class="script-body">
 <div class="scene-navigation" hidden><label class="field"><span>场次</span><select id="script-scenes"><option value="">＋ 新场次</option></select></label><button type="button" id="script-new" hidden>＋ 新剧本</button></div>
-<section id="script-input"><label class="field"><span>粘贴剧本</span><textarea id="script-source" rows="7" maxlength="12000" placeholder="在这里粘贴剧本，可包含角色、对白和场景说明。"></textarea></label>
-<label class="field"><span>场名（选填）</span><input id="script-name" maxlength="60" placeholder="例如：第二场 · 车站"></label>
-<button id="script-analyze" class="primary" title="用 DeepSeek 提取角色、台词和情绪">分析剧本</button><button id="script-manual" class="text-button" title="每行按「角色：台词」填写，在本机拆分">按「角色：台词」直接导入</button></section>
-<section id="script-review" hidden><details><summary>核对原文</summary><pre id="script-original"></pre></details>
+<section id="script-input"><label class="field script-paper"><span>粘贴剧本</span><textarea id="script-source" maxlength="12000" placeholder="在这里粘贴剧本，可包含角色、对白和场景说明。"></textarea></label>
+<div class="script-input-tools"><label class="field"><span>场名（选填）</span><input id="script-name" maxlength="60" placeholder="例如：第二场 · 车站"></label>
+<button id="script-analyze" class="primary" title="提取角色、台词和情绪，再独立核对一次">分析剧本</button><button id="script-manual" class="text-button" title="每行按「角色：台词」填写，在本机拆分">按「角色：台词」直接导入</button></div></section>
+<section id="script-review" hidden><aside class="script-cast">
 <details open><summary>角色音色 · Eleven v4</summary><div id="script-roles"></div><button id="script-voices" class="text-button">读取平台音色</button></details>
-<details id="script-timing"><summary>句间留白</summary><div id="script-gaps"></div></details>
-<label class="field"><span>按角色查看</span><select id="script-filter"></select></label><label><input id="script-all" type="checkbox"> 全选当前角色范围</label>
-<div id="script-lines"></div><button id="script-add" class="text-button">＋ 补一句</button>
+<details id="script-proof"><summary>原文核查 <span id="script-proof-count"></span></summary><p id="script-proof-status" role="status"></p><div id="script-findings"></div><button id="script-audit" type="button">重新核查</button>
+<details><summary>核对原文</summary><pre id="script-original"></pre></details></details>
+<details id="script-timing"><summary>句间留白</summary><div id="script-gaps"></div></details></aside>
+<div class="script-dialogue"><div class="script-line-tools"><label class="field"><span>按角色查看</span><select id="script-filter"></select></label><label><input id="script-all" type="checkbox"> 全选当前角色范围</label></div>
+<div id="script-lines"></div><button id="script-add" class="text-button">＋ 补一句</button></div>
 </section>
 </div><div class="script-actions" id="script-actions" hidden><button id="script-save" class="save-action">保存修改</button><button id="script-one">试配一句</button><button id="script-generate" class="primary">生成所选</button><button id="script-fill" hidden>按角色回填全场</button><button id="script-stop" hidden>停止本场</button></div><div class="modal-footer"><span id="script-status" role="status">分析后可逐句核对，再生成声音。</span></div></dialog>
 <audio id="audio" hidden></audio>

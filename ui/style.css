@@ -125,3 +125,37 @@ body.is-script:not(.has-script-scene) .context-band{display:none}
 
 .operation #cancel{min-height:32px;min-width:56px;padding:4px 10px;border:1px solid var(--save);border-radius:6px;color:var(--save)}
 #voice-more[open] .advanced-grid{max-height:min(34vh,325px);overflow-y:auto}
+
+/* 剧本原稿随窗口长高。宽屏让选角与逐句导演并排，小窗按阅读顺序共用滚动区。 */
+#script-dialog .script-body{max-width:none;margin:0;display:flex;flex-direction:column;align-items:stretch;padding:12px clamp(12px,2vw,28px)}
+#script-input{flex:1;grid-template-rows:minmax(128px,1fr) auto;min-height:228px}
+.script-paper{min-height:0}.script-paper #script-source{flex:1;min-height:120px;resize:none;line-height:1.7;padding:14px;font-size:14px}
+.script-input-tools,.script-line-tools{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+.script-input-tools>.field{flex:1 1 170px}.script-input-tools .primary{min-height:38px}
+.script-cast,.script-dialogue{min-width:0}.script-cast{display:grid;align-content:start;gap:8px}
+.script-cast summary{font-weight:600}.script-cast #script-roles{display:grid;gap:8px;margin-block:8px}
+#script-roles label{display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
+#script-roles select{flex:0 1 65%}.script-cast #script-voices{margin:0}
+#script-proof-count,.script-number{font-size:11px;color:var(--accent-text);font-variant-numeric:tabular-nums}
+#script-proof-status,#script-findings p{margin:7px 0;overflow-wrap:anywhere}
+#script-findings>div{padding:8px 0;border-top:1px solid var(--border)}
+#script-proof>details{margin-top:8px}#script-proof pre{max-height:40vh;overflow:auto}
+.script-line-tools{position:sticky;top:0;background:#171b21;padding:4px 0 8px;z-index:1}
+.script-line-tools>.field{flex:1}.script-line-tools>label:last-child{padding-bottom:6px}
+.script-takes:empty{display:none}.script-takes button{min-height:30px}
+.script-speaker .script-number{padding-right:2px}
+@media(min-width:760px){
+ #script-review{flex:1;min-height:0;grid-template-columns:clamp(214px,23%,320px) minmax(0,1fr);gap:clamp(16px,2vw,32px);overflow:hidden}
+ .script-cast,.script-dialogue{overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+ .script-dialogue{padding-right:4px}
+ .script-dialogue .script-line{grid-template-columns:minmax(100px,18%) minmax(0,1fr);gap:6px 14px;align-items:start}
+ .script-line .script-speaker{align-self:start;min-width:0}
+ .script-line .script-direction,.script-line .script-takes,.script-line [data-discard]{grid-column:2}
+ .script-line .script-speaker input[data-field=speaker]{min-width:0}
+}
+@media(max-width:759px){#script-review{align-content:start}.script-line-tools{position:static}.script-input-tools{gap:5px 8px}}
+body.is-script #workspace-toggle{display:inline-flex}
+
+.screenplay .script-takes{align-items:center}
+.screenplay .script-takes select{width:auto;max-width:100%;min-height:30px}
+@media(min-width:760px){.script-line .script-takes small{margin-right:auto}.script-line .script-takes button{padding-inline:9px}}

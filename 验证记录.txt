@@ -154,3 +154,4 @@ EZ Voice 0.2.0 验证记录 · 2026-11-17
 0.8.0 · 自写双人场景的真实 DeepSeek / Eleven v4 生成、24 fps 达芬奇分轨分色及重复回填，详见仓库 docs/iterations/Cinema-013.md。
 
 0.8.1 · 两个工作区、可读命名、并发冲突与全界面压力回归见 docs/iterations/Cinema-014.md。
+0.8.2 · 剧本逐句核查、四角色选角、逐句重配与按角色回填，见 docs/iterations/Cinema-015.md。

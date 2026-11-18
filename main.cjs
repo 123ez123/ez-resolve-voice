@@ -68,6 +68,8 @@ if(primary)app.whenReady().then(async()=>{
     scriptList:()=>engine.scripts.drafts.map(({id,title})=>({id,title})),
     scriptOpen:p=>engine.scripts.get(p.id),
     scriptAnalyze:p=>engine.scripts.analyze(p),
+    scriptAudit:p=>engine.scripts.audit(p),
+    scriptAccept:p=>engine.scripts.accept(p),
     scriptSave:p=>engine.scripts.save(p),
     scriptFill:p=>engine.scripts.fill(p),
     scriptGenerate:p=>engine.generateScript(p),
