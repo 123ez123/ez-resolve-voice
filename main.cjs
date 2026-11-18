@@ -64,6 +64,7 @@ if(primary)app.whenReady().then(async()=>{
     return net.fetch(pathToFileURL(file).href,{headers:request.headers});
   });
   const handlers={
+    manageLibrary:p=>engine.manageLibrary(p),
     retryStorage:()=>engine.retryStorage(),
     exportRecovery:async()=>{
       const result=await dialog.showSaveDialog(window,{title:'导出当前工作台恢复副本',defaultPath:'EZ-Voice-恢复副本.json'});

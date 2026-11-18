@@ -11,6 +11,15 @@ async function setup(page,{whole=false,openSession=true}={}){
  window.calls=[];window.testState=state;let listener=()=>{};window.emitState=()=>listener(state);
  window.ez={filePath:f=>'/test/'+f.name,onState:f=>listener=f,request:async(method,p={})=>{calls.push({method,p});const target=state.sessions.find(s=>s.id===p.sessionId)||state.sessions[0];
  if(method==='state')return state;
+ if(method==='manageLibrary'){
+  if(window.deferManagement)await new Promise(resolve=>window.finishManagement=resolve);
+  if(window.failManagement)throw Error('保存失败，请重试');
+  const items=p.ids.map(id=>state[p.kind].find(x=>x.id===id));
+  if(p.action==='rename'&&!p.name.trim())throw Error('名称不能为空');
+  for(const x of items){if(p.action==='rename')x.name=p.name.trim();else if(p.action==='trash')x.deletedAt=new Date().toISOString();else delete x.deletedAt;}
+  listener(state);return {count:items.length};
+ }
+
  if(method==='setWorkspaceExpanded')return {expanded:p.expanded};
  if(method==='scan'){
   if(window.deferScan)await new Promise(resolve=>window.finishScan=resolve);

@@ -1,0 +1,40 @@
+{
+  "iteration": "Cinema 010",
+  "version": "0.6.5",
+  "baseline": "a18d77c",
+  "backendPassed": 108,
+  "uiFullPassed": 90,
+  "uiManagementAfterFeedbackFixPassed": 7,
+  "syntaxFiles": 77,
+  "native": {
+    "macScriptLaunch": true,
+    "sessionsRename": true,
+    "sessionBatchTrashAndRestore": 3,
+    "roleRename": true,
+    "roleBatchTrashAndRestore": 2,
+    "trashRetainedAcrossRestart": true,
+    "inDialogFeedback": true,
+    "timelineAudioClipCount": 7,
+    "timelineClipsUnchanged": true,
+    "playheadRestored": true,
+    "installationChecksumsVerified": true
+  },
+  "dataProtection": {
+    "workspaceExactlyRestored": true,
+    "sessions": 16,
+    "roles": 4,
+    "jobsUnchanged": true,
+    "audioFilesChecked": 152,
+    "audioFilesChanged": 0,
+    "remainingTrashedItems": 0
+  },
+  "cloudGenerationCalls": 0,
+  "windowsNative": "not-tested",
+  "rollbackTag": "cinema-iteration-009",
+  "secretAudit": {
+    "configuredSecrets": 3,
+    "scannedFiles": 221,
+    "credentialValueMatches": 0,
+    "ok": true
+  }
+}
