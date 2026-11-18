@@ -43,8 +43,8 @@ test('按颜色进入新批次，旧词和版本留在历史，旧片段过滤�
  await setup(page);
  await page.locator('.clip-title').click();
  await page.locator('[data-text="r"]').fill('需要保存的新台词');
- await page.locator('#color-filter').selectOption('Blue');
- await page.locator('#scan').click();
+ await reveal(page,'#color-filter');await page.locator('#color-filter').selectOption('Blue');
+ await reveal(page,'#scan');await page.locator('#scan').click();
  await expect(page.locator('#clips')).toContainText('Blue角色.wav');
  await expect(page.locator('.sentence')).toHaveCount(0);
  await expect(page.locator('[data-show-all]')).toHaveCount(0);
@@ -54,8 +54,8 @@ test('按颜色进入新批次，旧词和版本留在历史，旧片段过滤�
  expect(snapshot.call.p).not.toHaveProperty('appendSessionId');
  expect(snapshot.old.rows[0].text).toBe('需要保存的新台词');
  expect(snapshot.jobs).toBe(2);
- await page.locator('#color-filter').selectOption('Green');
- await page.locator('#scan').click();
+ await reveal(page,'#color-filter');await page.locator('#color-filter').selectOption('Green');
+ await reveal(page,'#scan');await page.locator('#scan').click();
  await expect(page.locator('#clips .clip')).toHaveCount(1);
  await expect(page.locator('#clips')).toContainText('Green角色.wav');
  await expect(page.locator('#clips')).not.toContainText('Blue角色.wav');
@@ -69,8 +69,8 @@ test('按颜色进入新批次，旧词和版本留在历史，旧片段过滤�
 test('读取失败不清空旧内容；播放头仍可追加；新建后收起编辑区并停止试听',async({page})=>{
  await setup(page);
  await page.evaluate(()=>window.failScan=true);
- await page.locator('#color-filter').selectOption('Blue');
- await page.locator('#scan').click();
+ await reveal(page,'#color-filter');await page.locator('#color-filter').selectOption('Blue');
+ await reveal(page,'#scan');await page.locator('#scan').click();
  await expect(page.locator('#toast')).toContainText('没有可读取');
  await expect(page.locator('.sentence')).toHaveCount(2);
  await expect(page.locator('#clips')).toContainText('角色测试.wav');
@@ -88,7 +88,7 @@ test('读取失败不清空旧内容；播放头仍可追加；新建后收起�
 
 test('读取等待期间阻止重复读取和修改旧片段，避免新旧范围混用',async({page})=>{
  await setup(page);await page.evaluate(()=>window.deferScan=true);
- await page.locator('#color-filter').selectOption('Blue');await page.locator('#scan').click();
+ await reveal(page,'#color-filter');await page.locator('#color-filter').selectOption('Blue');await reveal(page,'#scan');await page.locator('#scan').click();
  await expect.poll(()=>page.evaluate(()=>calls.filter(c=>c.method==='scan').length)).toBe(1);
  await expect(page.locator('#scan')).toBeDisabled();await expect(page.locator('#add-playhead')).toBeDisabled();
  await expect(page.locator('.editor')).toHaveAttribute('inert','');
@@ -146,3 +146,6 @@ test('侧栏模式保留后台任务提示与停止，不因收起编辑区自�
  await page.locator('#source-cancel').click();
  await expect(page.locator('#source-activity')).toBeHidden();
 });
+
+// 从可见折叠入口进入低频功能，保留原有功能断言。
+async function reveal(page,selector){const target=page.locator(selector);const ancestors=target.locator('xpath=ancestor::details');for(let i=0;i<await ancestors.count();i++){const d=ancestors.nth(i);if(!await d.evaluate(el=>el.open))await d.locator(':scope > summary').click();}}

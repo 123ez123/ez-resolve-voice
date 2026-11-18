@@ -1,0 +1,35 @@
+{
+  "version": "0.6.2",
+  "iteration": "Cinema-007",
+  "date": "2026-11-18",
+  "baseline": "02e68eb717aa8cf18174a96863d4d964d7dc223d",
+  "syntaxFiles": 69,
+  "backend": {
+    "passed": 94,
+    "failed": 0
+  },
+  "ui": {
+    "passed": 69,
+    "failed": 0
+  },
+  "nativeMac": [
+    "达芬奇脚本菜单启动",
+    "0.6.2版本连接正常",
+    "首屏折叠",
+    "轨道颜色筛选展开收起",
+    "历史批次加载",
+    "声音设置展开收起",
+    "批量操作展开收起",
+    "本句设置展开收起",
+    "最终布局目视检查"
+  ],
+  "modelGeneration": "本轮未执行",
+  "windowsNative": "未验证",
+  "packages": [
+    "macOS清单通过",
+    "Windows清单通过"
+  ],
+  "rollbackTag": "cinema-iteration-006",
+  "installedBackup": "com.ez.voice-1795006838200",
+  "playheadRestored": "01:01:59:22"
+}

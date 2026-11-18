@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test');const {setup}=require('./fixtures.cjs');
 test('不改音色只改词：选择原音色、参考情绪、点击本句生成前保存最后输入',async({page})=>{
- await setup(page);await expect(page.locator('#voice-mode')).toHaveValue('original');await expect(page.locator('#provider')).toHaveValue('runninghub');await expect(page.locator('#model')).toBeVisible();await expect(page.locator('#emotion')).toBeEnabled();await page.locator('#emotion').click();
+ await setup(page);await expect(page.locator('#voice-mode')).toHaveValue('original');await expect(page.locator('#provider')).toHaveValue('runninghub');await expect(page.locator('#model')).toBeHidden();await reveal(page,'#model');await expect(page.locator('#model')).toBeVisible();await expect(page.locator('#emotion')).toBeEnabled();await page.locator('#emotion').click();
  await page.locator('[data-text="r"]').fill('只修改这句台词');await page.locator('[data-generate="r"]').click();
  const calls=await page.evaluate(()=>window.calls),generate=calls.find(c=>c.method==='generate'),edit=calls.find(c=>c.method==='updateRow'&&c.p.text==='只修改这句台词');
  expect(edit).toBeTruthy();expect(calls.indexOf(edit)).toBeLessThan(calls.indexOf(generate));expect(generate.p.rowIds).toEqual(['r']);expect(generate.p.options).toMatchObject({provider:'runninghub',voiceMode:'original',preserveEmotion:true});
@@ -12,7 +12,7 @@ test('从时间线拾取音色只应用当前句，原声按钮恢复当前句�
  await expect(page.locator('[data-row="r"] .row-voice-label')).toContainText('时间线角色样音');await page.locator('[data-reference="r"]').click();await page.locator('#picker-original').click();expect(await page.evaluate(()=>testState.sessions[0].rows[0].overrides.voiceMode)).toBe('original');
 });
 test('全轨使用同一参考声线与情绪，通过一次批量设置请求保存',async({page})=>{
- await setup(page);await page.locator('#voice-mode').selectOption('reference');await page.locator('[data-choice="choice"]:not([data-preview])').click();await page.locator('#emotion').click();await page.locator('#apply-voice').click();
+ await setup(page);await page.locator('#voice-mode').selectOption('reference');await page.locator('[data-choice="choice"]:not([data-preview])').click();await page.locator('#emotion').click();await reveal(page,'#apply-voice');await page.locator('#apply-voice').click();
  const call=await page.evaluate(()=>calls.find(c=>c.method==='applyVoice'));expect(call.p.rowIds).toEqual(['r','r2']);expect(call.p.options).toMatchObject({provider:'runninghub',voiceMode:'reference',referenceRoleId:'role',preserveEmotion:true});await expect(page.locator('[data-row="r2"] .row-voice-label')).toContainText('时间线角色样音');
 });
 test('版本对比展示该版本的台词，选用旧版本后回填同一版本，文件入口对应所选版本',async({page})=>{
@@ -47,3 +47,6 @@ test('Shift 连选只发一次批量请求，拖入样音只导入一次并切�
  await setup(page);await page.locator('[data-select="r"]').uncheck();await page.locator('[data-select="r2"]').click({modifiers:['Shift']});const selection=await page.evaluate(()=>calls.find(c=>c.method==='selectRows'));expect(selection.p.rowIds).toEqual(['r','r2']);expect(selection.p.selected).toBe(false);
  const transfer=await page.evaluateHandle(()=>{const dt=new DataTransfer();dt.items.add(new File(['sample'],'sample.wav',{type:'audio/wav'}));return dt;});await page.locator('.voice-controls').dispatchEvent('drop',{dataTransfer:transfer});await expect(page.locator('#provider')).toHaveValue('runninghub');await expect(page.locator('#voice-mode')).toHaveValue('reference');expect(await page.evaluate(()=>calls.filter(c=>c.method==='importReference').length)).toBe(1);
 });
+
+// 从可见折叠入口进入低频功能，保留原有功能断言。
+async function reveal(page,selector){const target=page.locator(selector);const ancestors=target.locator('xpath=ancestor::details');for(let i=0;i<await ancestors.count();i++){const d=ancestors.nth(i);if(!await d.evaluate(el=>el.open))await d.locator(':scope > summary').click();}}

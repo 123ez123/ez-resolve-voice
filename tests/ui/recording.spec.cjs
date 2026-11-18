@@ -12,7 +12,7 @@ async function fakeMic(page){
   });
 }
 test('逐句真实 MediaRecorder 录制、试听、重录、保存；原词与角色库保持独立',async({page})=>{
-  await fakeMic(page);await setup(page);await page.locator('#provider').selectOption('volc');await page.locator('[data-record="r"]').click();expect(await page.evaluate(()=>micRequests)).toBe(0);
+  await fakeMic(page);await setup(page);await reveal(page,'#provider');await page.locator('#provider').selectOption('volc');await reveal(page,'[data-record="r"]');await page.locator('[data-record="r"]').click();expect(await page.evaluate(()=>micRequests)).toBe(0);
   await page.locator('#record-device').selectOption('test-mic');await page.locator('#record-start').click();await expect(page.locator('#record-stop')).toBeEnabled();
   await expect(page.locator('#record-time')).toHaveText('00:01');await page.locator('#record-stop').click();await expect(page.locator('#record-save')).toBeEnabled();await expect(page.locator('#record-preview')).toBeVisible();
   expect(await page.evaluate(()=>micTracks.every(t=>t.readyState==='ended'))).toBe(true);expect(await page.evaluate(()=>micConstraints.video)).toBe(false);
@@ -23,13 +23,13 @@ test('逐句真实 MediaRecorder 录制、试听、重录、保存；原词与�
   await page.locator('[data-performance-original="r"]').click();await expect(page.locator('[data-row="r"] .row-voice-label')).toContainText('原句音色');await page.locator('[data-performance-enabled="r"]').uncheck();expect(await page.evaluate(()=>testState.sessions[0].rows[0].performance.enabled)).toBe(false);
 });
 test('权限未允许或取消等待时不保存；迟到的麦克风流及时释放',async({page})=>{
-  await fakeMic(page);await setup(page);await page.evaluate(()=>window.denyRecording=true);await page.locator('[data-record="r"]').click();await page.locator('#record-start').click();await expect(page.locator('#record-message')).toContainText('权限');await expect(page.locator('#record-start')).toBeEnabled();expect(await page.evaluate(()=>micRequests)).toBe(0);
+  await fakeMic(page);await setup(page);await page.evaluate(()=>window.denyRecording=true);await reveal(page,'[data-record="r"]');await page.locator('[data-record="r"]').click();await page.locator('#record-start').click();await expect(page.locator('#record-message')).toContainText('权限');await expect(page.locator('#record-start')).toBeEnabled();expect(await page.evaluate(()=>micRequests)).toBe(0);
   await page.evaluate(()=>{window.denyRecording=false;window.delayMic=true;});await page.locator('#record-start').click();await expect.poll(()=>page.evaluate(()=>micRequests)).toBe(1);await page.locator('#record-close').click();await page.evaluate(()=>releaseMic());await expect.poll(()=>page.evaluate(()=>micTracks.every(t=>t.readyState==='ended'))).toBe(true);expect(await page.evaluate(()=>calls.filter(x=>x.method==='savePerformance').length)).toBe(0);
 });
 test('保存失败保留录音供重试，关闭停止设备，其他弹窗不影响录音数据',async({page})=>{
-  await fakeMic(page);await setup(page);await page.locator('[data-record="r"]').click();await page.locator('#record-start').click();await expect(page.locator('#record-time')).toHaveText('00:01');await page.locator('#record-stop').click();await expect(page.locator('#record-save')).toBeEnabled();
+  await fakeMic(page);await setup(page);await reveal(page,'[data-record="r"]');await page.locator('[data-record="r"]').click();await page.locator('#record-start').click();await expect(page.locator('#record-time')).toHaveText('00:01');await page.locator('#record-stop').click();await expect(page.locator('#record-save')).toBeEnabled();
   await page.evaluate(()=>window.failRecordingSave=true);await page.locator('#record-save').click();await expect(page.locator('#record-message')).toContainText('可重试保存');await expect(page.locator('#record-preview')).toBeVisible();await page.evaluate(()=>window.failRecordingSave=false);await page.locator('#record-save').click();await expect(page.locator('#record-dialog')).not.toBeVisible();
-  await page.locator('[data-record="r2"]').click();await page.locator('#record-start').click();await expect(page.locator('#record-stop')).toBeEnabled();await page.keyboard.press('Escape');await expect(page.locator('#record-dialog')).not.toBeVisible();expect(await page.evaluate(()=>micTracks.every(t=>t.readyState==='ended'))).toBe(true);expect(await page.evaluate(()=>testState.sessions[0].rows[1].performance)).toBeUndefined();
+  await reveal(page,'[data-record="r2"]');await page.locator('[data-record="r2"]').click();await page.locator('#record-start').click();await expect(page.locator('#record-stop')).toBeEnabled();await page.keyboard.press('Escape');await expect(page.locator('#record-dialog')).not.toBeVisible();expect(await page.evaluate(()=>micTracks.every(t=>t.readyState==='ended'))).toBe(true);expect(await page.evaluate(()=>testState.sessions[0].rows[1].performance)).toBeUndefined();
 });
 test('七家设置都有小密钥入口，地区按未保存的选择跳转，不发送草稿密钥',async({page})=>{
   await setup(page);await page.locator('#settings-open').click();
@@ -37,13 +37,16 @@ test('七家设置都有小密钥入口，地区按未保存的选择跳转，�
   const calls=await page.evaluate(()=>window.calls.filter(x=>x.method==='openProviderKey'));expect(calls).toHaveLength(7);expect(calls[0].p.site).toBe('international');expect(calls[4].p.region).toBe('cn');expect(JSON.stringify(calls)).not.toContain('local-unsaved-example');expect(await page.evaluate(()=>window.calls.some(x=>x.method==='configure'))).toBe(false);
 });
 test('火山情绪入口区分文字提示与复刻样音，不声称能跟随另一份表演',async({page})=>{
-  await setup(page);await page.locator('#provider').selectOption('volc');await page.locator('#emotion-help').click();await expect(page.locator('#instruction')).toBeFocused();await page.locator('#instruction').fill('压抑的愤怒');await page.locator('#resource').selectOption('seed-icl-2.0');await expect(page.locator('#fidelity-field')).toBeVisible();await expect(page.locator('#instruction-field')).not.toBeVisible();await page.locator('#tone-fidelity').selectOption('true');await page.locator('#provider').selectOption('minimax');await page.locator('#provider').selectOption('volc');await expect(page.locator('#instruction-field')).not.toBeVisible();await expect(page.locator('#fidelity-field')).toBeVisible();await page.locator('[data-generate="r"]').click();
+  await setup(page);await reveal(page,'#provider');await page.locator('#provider').selectOption('volc');await page.locator('#emotion-help').click();await expect(page.locator('#instruction')).toBeFocused();await page.locator('#instruction').fill('压抑的愤怒');await page.locator('#resource').selectOption('seed-icl-2.0');await expect(page.locator('#fidelity-field')).toBeVisible();await expect(page.locator('#instruction-field')).not.toBeVisible();await page.locator('#tone-fidelity').selectOption('true');await reveal(page,'#provider');await page.locator('#provider').selectOption('minimax');await reveal(page,'#provider');await page.locator('#provider').selectOption('volc');await expect(page.locator('#instruction-field')).not.toBeVisible();await expect(page.locator('#fidelity-field')).toBeVisible();await page.locator('[data-generate="r"]').click();
   const p=await page.evaluate(()=>calls.find(x=>x.method==='generate').p.options);expect(p.toneFidelity).toBe(true);expect(p.instruction).toBe('');expect(p.preserveEmotion).toBe(false);
 });
 
 test('等待麦克风时切到后台会作废启动，返回后可重新录制',async({page})=>{
-  await fakeMic(page);await setup(page);await page.evaluate(()=>window.delayMic=true);await page.locator('[data-record="r"]').click();await page.locator('#record-start').click();await expect.poll(()=>page.evaluate(()=>micRequests)).toBe(1);
+  await fakeMic(page);await setup(page);await page.evaluate(()=>window.delayMic=true);await reveal(page,'[data-record="r"]');await page.locator('[data-record="r"]').click();await page.locator('#record-start').click();await expect.poll(()=>page.evaluate(()=>micRequests)).toBe(1);
   await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));releaseMic();});
   await expect.poll(()=>page.evaluate(()=>micTracks.every(t=>t.readyState==='ended'))).toBe(true);await expect(page.locator('#record-start')).toBeEnabled();await expect(page.locator('#record-save')).toBeDisabled();
   await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,value:false});window.delayMic=false;});await page.locator('#record-start').click();await expect(page.locator('#record-stop')).toBeEnabled();await page.locator('#record-close').click();expect(await page.evaluate(()=>micTracks.every(t=>t.readyState==='ended'))).toBe(true);
 });
+
+// 从可见折叠入口进入低频功能，保留原有功能断言。
+async function reveal(page,selector){const target=page.locator(selector);const ancestors=target.locator('xpath=ancestor::details');for(let i=0;i<await ancestors.count();i++){const d=ancestors.nth(i);if(!await d.evaluate(el=>el.open))await d.locator(':scope > summary').click();}}
