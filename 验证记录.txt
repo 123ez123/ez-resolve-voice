@@ -148,3 +148,5 @@ EZ Voice 0.2.0 验证记录 · 2026-11-17
 项目 artifacts/live/api-report.json
 项目 artifacts/backend-test-report.txt、artifacts/ui-test-report.txt
 项目 artifacts/install-mac-report.txt
+
+0.7.1 · ElevenLabs 连接探测与设置反馈，分层验证及限制见仓库 docs/iterations/Cinema-012.md。

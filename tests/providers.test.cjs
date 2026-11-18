@@ -47,3 +47,36 @@ test('付费请求先持久化提交意图；保存失败不发请求，HTTP 拒
 test('角色复刻请求前必须保存意图，失败零上传',async()=>{
  const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'ez-clone-'));try{const file=path.join(dir,'ref.wav');fs.writeFileSync(file,'sample');let calls=0;const p=new Providers(vault,{fetchImpl:async()=>{calls++;return response({});}});for(const provider of ['volc','minimax','fish','eleven'])await assert.rejects(p.clone({provider,voiceId:'S_test',file,name:'测试'},{onSubmitting:()=>{throw Error('先保存失败');}}),/保存失败/);assert.equal(calls,0);}finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('ElevenLabs 只读模型并验证返回结构，无须等待音色目录',async()=>{
+  for(const id of ['eleven_v4','eleven_multilingual_v2']){
+    const p=new Providers(vault,{fetchImpl:async(url,options)=>{
+      assert.equal(url,'https://api.elevenlabs.io/v1/models');
+      assert.equal(options.headers['xi-api-key'],vault.get('eleven'));assert.equal(options.method,undefined);
+      assert.equal(options.redirect,'error');assert.ok(options.signal);return response([{model_id:id}]);
+    }});
+    assert.match((await p.testElevenConnection()).message,id==='eleven_v4'?/已读取 Eleven v4/:/暂未列出/);
+  }
+});
+test('ElevenLabs 区分密钥 ID、权限不足、错误的密钥和非模型响应',async()=>{
+  for(const [status,body,expected] of [
+    [400,{detail:{message:'API key ID used as API key'}},/填入的是密钥 ID/],
+    [401,{detail:{message:'Missing permission models_read'}},/模型读取权限/],
+    [401,{detail:{message:'Invalid API key'}},/拒绝了此密钥/],
+    [200,{},/无法识别/],[200,'bad json',/无法识别/],
+    [429,{detail:{message:'too many requests'}},/HTTP 429/]
+  ]){
+    const p=new Providers(vault,{fetchImpl:async()=>response(body,{},status)});
+    await assert.rejects(p.testElevenConnection(),expected);
+  }
+});
+test('ElevenLabs 接收正文时超时也会终止，且只请求一次',async()=>{
+  const controller=new AbortController();let calls=0;
+  const p=new Providers(vault,{fetchImpl:async(url,{signal})=>{
+    calls++;
+    return {ok:true,json:()=>new Promise((resolve,reject)=>{
+      signal.addEventListener('abort',()=>reject(signal.reason),{once:true});controller.abort();
+    })};
+  }});
+  await assert.rejects(p.testElevenConnection(controller.signal),/15 秒/);assert.equal(calls,1);
+});

@@ -396,18 +396,78 @@ bind('library-open',async()=>{await flushEdits();library.open('roles');});
 bind('history-manage',async()=>{await flushEdits();library.open('sessions');});
 bind('translate-open',()=>simple('翻译所选台词',`<p>翻译 ${selected().filter(r=>r.kind!=='performance').length} 句台词；整段表演自动跳过。</p><label class="field"><span>目标语言</span><select id="target-language"><option>英语</option><option>中文</option><option>日语</option><option>韩语</option><option>法语</option><option>西班牙语</option></select></label>`,async()=>{await request('translate',{sessionId,rowIds:selected().map(r=>r.id),language:$('target-language').value});toast('翻译完成，可以继续修改台词。');},'翻译所选'));
 const settingsNames={deepseek:'DeepSeek · 剧本',storage:'输出文件',runninghub:'RunningHub · 声音',asr:'火山 · 语音识别',translation:'豆包 · 台词翻译',volc:'火山 · 声音合成',minimax:'MiniMax',fish:'Fish Audio',eleven:'ElevenLabs'};
+// 每个平台保存自己的测试结果。换页或关窗后，迟到的响应仍只属于发起请求的那一页。
+const connectionChecks=new Map();
+const connectionSettingFields={translation:'translationModel',runninghub:'runninghubSite',minimax:'minimaxRegion'};
+function paintConnectionCheck(){
+  const button=$('test-key'),result=$('test-result');
+  $('save-settings').disabled=[...connectionChecks.values()].some(check=>check.phase==='pending');
+  if(!button||!result)return;
+  const check=connectionChecks.get(settingTab),busy=check?.phase==='pending';
+  button.disabled=busy;button.classList.toggle('busy',busy);
+  button.textContent=busy?'连接中':'保存并测试连接';
+  for(const id of ['api-key-input','delete-key','translation-model-input','runninghub-site','minimax-region']){
+    const field=$(id);if(field)field.disabled=busy;
+  }
+  result.dataset.phase=check?.phase||'idle';
+  result.textContent=check?.message||result.dataset.hint;
+}
+async function testSettingsConnection(){
+  const provider=settingTab;
+  if(connectionChecks.get(provider)?.phase==='pending')return;
+  captureDraft();
+  const key=draftKeys[provider]?.trim(),field=connectionSettingFields[provider];
+  const settings=field&&draftSettings[field]!==state.settings[field]?{[field]:draftSettings[field]}:{};
+  const check={phase:'pending',message:'正在测试连接…'};
+  connectionChecks.set(provider,check);paintConnectionCheck();
+  let timer;
+  async function run(){
+    if(key||Object.keys(settings).length){
+      state=await request('configure',{keys:key?{[provider]:key}:{},...settings});
+      // 保存中若窗口已关闭或测试已超时，不把后来输入的草稿覆盖掉。
+      if(check.phase!=='pending'||connectionChecks.get(provider)!==check)return;
+      delete draftKeys[provider];
+      if(field)delete draftSettings[field];
+      if(settingTab===provider&&$('settings-dialog').open)renderSettings();
+      renderProviderStatus();
+    }
+    const response=await request('testConnection',{provider});
+    if(!response?.message)throw Error('未收到连接测试结果，请重试。');
+    return response.message;
+  }
+  try{
+    // 只读探测另设界面截止时间，覆盖保存或进程间通信卡住的情况。收费操作不自动重试。
+    const task=run();
+    check.message=provider==='eleven'?await Promise.race([task,new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(Error('测试超时，插件尚未收到结果。请稍后重试。')),20000);
+    })]):await task;
+    check.phase='success';
+  }catch(error){check.phase='error';check.message=error.message;}
+  finally{clearTimeout(timer);paintConnectionCheck();}
+}
 function captureDraft(){const key=$('api-key-input');if(key)draftKeys[settingTab]=key.value;const model=$('translation-model-input');if(model)draftSettings.translationModel=model.value;const region=$('minimax-region');if(region)draftSettings.minimaxRegion=region.value;const site=$('runninghub-site');if(site)draftSettings.runninghubSite=site.value;}
 function renderSettings(){
   $('settings-tabs').innerHTML=Object.entries(settingsNames).map(([k,n])=>`<button data-setting="${k}" class="${settingTab===k?'active':''}">${n}<i class="dot ${state.credentials[k]?'saved':''}"></i></button>`).join('');
-  if(settingTab==='storage'){renderOutputSettings();return;}
-  const descriptions={deepseek:'按场分析剧本，提取角色、原台词和表演提示。',runninghub:'原音色改词、参考原声情绪、换音色。仅声音工作流。',asr:'用于识别原声台词，支持 API Key 单项配置。',translation:'用于台词翻译。模型名称可以自行更换。',volc:'配音凭据与识别凭据分别设置，以平台实际权限为准。',minimax:'请按购买密钥的平台选择国内或国际站。',fish:'用于 Fish Audio 配音与角色音色。',eleven:'用于配音与角色声音。官方限制从中国大陆访问。'};
-  $('settings-fields').innerHTML=`<h3>${settingsNames[settingTab]}</h3><p>${descriptions[settingTab]}</p><label class="field"><span>API Key<button id="open-provider-key" type="button" aria-label="获取密钥" class="text-button api-key-link" title="在浏览器打开官方密钥页面">获取密钥 ↗</button></span><div class="key-input"><input id="api-key-input" type="password" aria-label="API Key" autocomplete="off" spellcheck="false" placeholder="${state.credentials[settingTab]?'已保存 · 输入新密钥可替换':'粘贴你的 API Key'}" value="${esc(draftKeys[settingTab]||'')}"><button id="show-key" type="button">显示</button></div></label><div class="saved-note">${state.credentials[settingTab]?'✓ 已保存在这台电脑':'尚未配置'}</div>${settingTab==='translation'?`<label class="field"><span>模型名称</span><input id="translation-model-input" value="${esc(draftSettings.translationModel||state.settings.translationModel||'doubao-seed-2-1-turbo-260628')}"></label>`:''}${settingTab==='minimax'?`<label class="field"><span>服务地区</span><select id="minimax-region"><option value="global">国际站 · minimax.io</option><option value="cn">国内站 · minimax.cn</option></select></label>`:''}${settingTab==='runninghub'?'<label class="field"><span>站点</span><select id="runninghub-site"><option value="cn">国内站 · runninghub.cn</option><option value="international">国际站 · runninghub.ai</option></select></label>':''}<div class="key-test"><button id="test-key" class="secondary save-action">保存并测试连接</button><button id="delete-key" class="text-button">清除此密钥</button></div><p id="test-result" class="help">${['asr','translation','volc'].includes(settingTab)?'连接测试会发出一次小规模真实请求，按平台规则计费。':settingTab==='deepseek'?'连接测试只读取可用模型。':settingTab==='runninghub'?'连接测试只查询账户；生成会上传原声和样音。':'先测试读取音色，生成权限可通过首句试听验证。'}</p>`;
+  if(settingTab==='storage'){renderOutputSettings();paintConnectionCheck();return;}
+  const descriptions={deepseek:'按场分析剧本，提取角色、原台词和表演提示。',runninghub:'原音色改词、参考原声情绪、换音色。仅声音工作流。',asr:'用于识别原声台词，支持 API Key 单项配置。',translation:'用于台词翻译。模型名称可以自行更换。',volc:'配音凭据与识别凭据分别设置，以平台实际权限为准。',minimax:'请按购买密钥的平台选择国内或国际站。',fish:'用于 Fish Audio 配音与角色音色。',eleven:'粘贴创建时显示的完整 API Key（sk_ 开头）。'};
+  $('settings-fields').innerHTML=`<h3>${settingsNames[settingTab]}</h3><p>${descriptions[settingTab]}</p><label class="field"><span>API Key<button id="open-provider-key" type="button" aria-label="获取密钥" class="text-button api-key-link" title="在浏览器打开官方密钥页面">获取密钥 ↗</button></span><div class="key-input"><input id="api-key-input" type="password" aria-label="API Key" autocomplete="off" spellcheck="false" placeholder="${state.credentials[settingTab]?'已保存 · 输入新密钥可替换':'粘贴你的 API Key'}" value="${esc(draftKeys[settingTab]||'')}"><button id="show-key" type="button">显示</button></div></label><div class="saved-note">${state.credentials[settingTab]?'✓ 已保存在这台电脑':'尚未配置'}</div>${settingTab==='translation'?`<label class="field"><span>模型名称</span><input id="translation-model-input" value="${esc(draftSettings.translationModel||state.settings.translationModel||'doubao-seed-2-1-turbo-260628')}"></label>`:''}${settingTab==='minimax'?`<label class="field"><span>服务地区</span><select id="minimax-region"><option value="global">国际站 · minimax.io</option><option value="cn">国内站 · minimax.cn</option></select></label>`:''}${settingTab==='runninghub'?'<label class="field"><span>站点</span><select id="runninghub-site"><option value="cn">国内站 · runninghub.cn</option><option value="international">国际站 · runninghub.ai</option></select></label>':''}<div class="key-test"><button id="test-key" class="secondary save-action">保存并测试连接</button><button id="delete-key" class="text-button">清除此密钥</button></div><p id="test-result" class="help" role="status" aria-live="polite">${['asr','translation','volc'].includes(settingTab)?'连接测试会发出一次小规模真实请求，按平台规则计费。':['eleven','deepseek'].includes(settingTab)?'连接测试只读取可用模型。':settingTab==='runninghub'?'连接测试只查询账户；生成会上传原声和样音。':'先测试读取音色，生成权限可通过首句试听验证。'}</p>`;
   if($('runninghub-site'))$('runninghub-site').value=draftSettings.runninghubSite||state.settings.runninghubSite||'cn';
   if($('minimax-region'))$('minimax-region').value=draftSettings.minimaxRegion||state.settings.minimaxRegion||'global';
   $('open-provider-key').onclick=e=>action(()=>request('openProviderKey',{provider:settingTab,region:$('minimax-region')?.value||state.settings.minimaxRegion||'global',site:$('runninghub-site')?.value||state.settings.runninghubSite||'cn'}),e.currentTarget);
   $('show-key').onclick=()=>{const el=$('api-key-input');el.type=el.type==='password'?'text':'password';$('show-key').textContent=el.type==='password'?'显示':'隐藏';};
-  $('test-key').onclick=e=>action(async()=>{captureDraft();await saveSettings(false);$('test-key').disabled=true;$('test-key').classList.add('busy');$('test-result').textContent='正在发送测试请求…';try{const result=await request('testConnection',{provider:settingTab});$('test-result').textContent=result.message;}catch(err){$('test-result').textContent=err.message;throw err;}finally{if($('test-key')){$('test-key').disabled=false;$('test-key').classList.remove('busy');}}},e.currentTarget);
-  $('delete-key').onclick=()=>action(async()=>{await request('configure',{keys:{[settingTab]:'__DELETE__'}});delete draftKeys[settingTab];state=await request('state');renderSettings();renderProviderStatus();toast('已清除此平台密钥。');});
+  $('test-result').dataset.hint=$('test-result').textContent;
+  $('test-key').onclick=testSettingsConnection;
+  for(const id of ['api-key-input','translation-model-input','minimax-region','runninghub-site']){
+    const field=$(id);if(field)field.oninput=()=>{connectionChecks.delete(settingTab);paintConnectionCheck();};
+  }
+  $('delete-key').onclick=()=>action(async()=>{
+    const provider=settingTab;
+    state=await request('configure',{keys:{[provider]:'__DELETE__'}});
+    delete draftKeys[provider];connectionChecks.delete(provider);
+    if(settingTab===provider&&$('settings-dialog').open)renderSettings();
+    renderProviderStatus();toast('已清除此平台密钥。');
+  });
+  paintConnectionCheck();
 }
 async function saveSettings(close=true){captureDraft();const keys=Object.fromEntries(Object.entries(draftKeys).filter(([,v])=>v.trim()));state=await request('configure',{keys,...draftSettings});draftKeys={};draftSettings={};render();if(close){$('settings-dialog').close();toast('API 配置已保存。');}else renderSettings();}
 $('provider-status').onclick=()=>{if(!state.credentials[$('provider').value]){settingTab=$('provider').value;$('settings-open').click();}};

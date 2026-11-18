@@ -80,3 +80,6 @@ body.compact{min-width:360px}.compact .sidebar{width:100%;padding:16px}.compact 
 .screenplay .script-line {padding:12px 0;border-bottom:1px solid var(--border)}
 .script-actions,.script-takes {display:flex;flex-wrap:wrap;gap:6px}
 .screenplay .modal-footer>span {font-size:12px}
+
+#settings-fields #test-result[data-phase="success"]{color:var(--accent-text)}
+#settings-fields #test-result[data-phase="error"]{color:var(--save)}
