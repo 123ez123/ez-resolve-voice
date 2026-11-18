@@ -1,0 +1,40 @@
+{
+  "iteration": "Cinema 009",
+  "version": "0.6.4",
+  "baseline": "668e7dd",
+  "tests": {
+    "backend": {
+      "passed": 100
+    },
+    "uiFull": {
+      "passed": 80
+    },
+    "uiSupplementalNewCases": 3,
+    "uiActivitySuite": {
+      "passed": 12
+    },
+    "syntaxFiles": 73
+  },
+  "native": {
+    "platform": "macOS",
+    "resolveScriptLaunch": true,
+    "directOriginalPlayback": true,
+    "directNewPlayback": true,
+    "newPlaybackPause": true,
+    "floatingPlayerAbsent": true,
+    "duplicateFillReported": true,
+    "resultTrack": 12,
+    "timelineClipCount": 26,
+    "timelineClipsUnchanged": true,
+    "originalPlayheadRestored": true
+  },
+  "modelCallsThisIteration": 0,
+  "windowsNative": "not-tested",
+  "rollbackTag": "cinema-iteration-008",
+  "secretAudit": {
+    "configuredSecrets": 3,
+    "scannedFiles": 211,
+    "credentialValueMatches": 0
+  },
+  "installationChecksumsVerified": true
+}

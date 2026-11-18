@@ -20,7 +20,7 @@ test('无台词不是失败；完整原声可播放暂停，不改变选择或�
   await expect(page.locator('#rows')).toContainText('未识别出台词');
   await expect(page.locator('#clip-errors')).toBeEmpty();await expect(page.locator('#analyze')).toBeDisabled();
   const button=page.locator('[data-listen-clip="c"]');await button.click();
-  await expect(button).toHaveAttribute('aria-pressed','true');await expect(page.locator('#player-label')).toContainText('完整原声');
+  await expect(button).toHaveAttribute('aria-pressed','true');await expect(page.locator('#audio')).toHaveAttribute('aria-label',/完整原声/);await expect(page.locator('#audio')).toBeHidden();
   expect(await page.evaluate(()=>calls.filter(c=>c.method==='audio').at(-1).p)).toEqual({sessionId:'s',clipId:'c'});
   await button.click();await expect(button).toHaveAttribute('aria-pressed','false');
   expect(await page.evaluate(()=>calls.filter(c=>['analyze','generate','selectClip'].includes(c.method)).length)).toBe(0);
@@ -47,7 +47,7 @@ test('快速切换试听时迟到的完整原声请求不能覆盖后来选择�
   await expect(page.locator('[data-listen="new"][data-rowid="r"]')).toHaveAttribute('aria-pressed','true');
   await page.evaluate(()=>releaseClip());
   await expect.poll(()=>page.evaluate(()=>calls.filter(c=>c.method==='audio'&&c.p.clipId).length)).toBe(1);
-  await expect(page.locator('#player-label')).toContainText('新声');
+  await expect(page.locator('#audio')).toHaveAttribute('aria-label',/新声/);
   await expect(page.locator('[data-listen-clip="empty"]')).toHaveAttribute('aria-pressed','false');
 });
 
@@ -57,5 +57,5 @@ test('试听自然结束后原声按钮恢复，播放器不再显示播放中',
   await page.locator('[data-listen="source"]').first().click();
   await expect.poll(()=>page.evaluate(()=>window.audioEnded)).toBe(true);
   await expect(page.locator('[data-listen="source"]').first()).toHaveAttribute('aria-pressed','false');
-  await expect(page.locator('#player')).not.toHaveClass(/playing/);
+  await expect(page.locator('#audio')).toBeHidden();
 });

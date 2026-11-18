@@ -35,3 +35,9 @@ test('密钥仅返回配置状态；系统加密不可用时拒绝写入',t=>{
 test('29.97 丢帧与普通 24/25 时间码换算正确',()=>{
   assert.equal(timecodeFrame('01:00:00:00',fpsRatio(24)),86400);assert.equal(timecodeFrame('01:00:00:00',fpsRatio(25)),90000);assert.equal(timecodeFrame('01:00:00;00',fpsRatio(29.97)),107892);assert.throws(()=>timecodeFrame('00:00:00:29',fpsRatio(24)),/无效/);
 });
+
+test('回填反馈返回防重命中与结果轨道，不把已存在结果报告为新插入',async t=>{
+ const {engine:e}=fixture(t);const [j]=e.generate({sessionId:'s',rowIds:['r'],options:opts});await drained(e);
+ e.bridge.fill=async()=>({nodeId:'existing',trackIndex:4,duplicate:true});
+ const [result]=await e.fill({jobIds:[j.id]});assert.equal(result.ok,true);assert.equal(result.duplicate,true);assert.equal(result.trackIndex,4);assert.equal(j.fill.nodeId,'existing');
+});

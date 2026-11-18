@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test'),{setup}=require('./fixtures.cjs');
 test('重复生成复用已有声音时准确提示，不声称再次付费提交',async({page})=>{
- await setup(page);await page.evaluate(()=>{const request=window.ez.request;window.ez.request=async(m,p)=>m==='generate'?[testState.jobs[0]]:request(m,p);});await page.locator('#generate').click();await expect(page.locator('#toast')).toHaveText('已复用 1 句已有声音。');
+ await setup(page);await page.evaluate(()=>{const request=window.ez.request;window.ez.request=async(m,p)=>m==='generate'?[testState.jobs[0]]:request(m,p);});await page.locator('#generate').click();await expect(page.locator('#toast-message')).toHaveText('已复用 1 句已有声音。');
 });
 test('本句设置经过鼠标释放、后台推送和保存后仍展开，主动收起后保持关闭',async({page})=>{
  await setup(page);const details=page.locator('[data-row="r2"] .row-override');await details.locator('summary').click();
