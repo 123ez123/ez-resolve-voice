@@ -10,7 +10,7 @@ async function drained(e){for(let i=0;i<100&&e.running;i++)await new Promise(r=>
 test('原音色改词使用每句自己的源声音，并可参考情绪；不落到默认平台音色',async t=>{
  const {e,r,source,providers}=fixture(t);let params;providers.synthesize=async p=>{params=p;return Buffer.from('voice');};
  const [j]=e.generate({sessionId:'s',rowIds:['r'],options:{provider:'runninghub',voiceMode:'original',model:'indextts2',preserveEmotion:true,speed:1}});await drained(e);
- assert.equal(j.status,'complete');assert.equal(params.referenceFile,source);assert.equal(params.text,'修改后的台词');assert.equal(params.preserveEmotion,true);assert.ok(fs.existsSync(j.file));assert.match(j.file,/工程.*第一场.*修改后的台词\.wav/);assert.equal(r.preferredJobId,j.id);
+ assert.equal(j.status,'complete');assert.equal(params.referenceFile,source);assert.equal(params.text,'修改后的台词');assert.equal(params.preserveEmotion,true);assert.ok(fs.existsSync(j.file));assert.match(j.file,/工程.*第一场.*修改后的台词 V1\.wav/);assert.equal(r.preferredJobId,j.id);
  assert.throws(()=>e.generate({sessionId:'s',rowIds:['r'],options:{provider:'volc',voiceMode:'original',voiceId:'Vivi'}}),/保留原音色/);
 });
 test('整轨指定参考音色，逐句情绪仍取各自原声；批量设置原子校验与恢复',async t=>{

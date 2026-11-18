@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./audit-fixture.cjs');
 async function openDemo(page){await page.goto('/');await expect(page.locator('.editor')).toBeHidden();await page.locator('.history summary').click();await page.locator('[data-session="demo"]').click();await page.locator('.history summary').click();}
 
 test('界面无脚本错误，旧版两列布局与逐句流程可见',async({page})=>{const errors=[];page.on('pageerror',e=>errors.push(e.message));await openDemo(page);await expect(page.locator('.sentence')).toHaveCount(3);await expect(page.getByRole('button',{name:'生成所选',exact:true})).toBeVisible();expect(errors).toEqual([]);await page.screenshot({path:'artifacts/workbench-1380.png'});});

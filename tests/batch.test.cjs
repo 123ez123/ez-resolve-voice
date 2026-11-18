@@ -3,7 +3,7 @@ const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {Engine}=require('../lib/engine.cjs'),{ResolveBridge}=require('../lib/resolve.cjs');
 function fixture(t,count=3){
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ez-batch-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
-  const e=new Engine({dir,vault:{status:()=>({volc:true}),redact:String},providers:{key:()=> 'test',synthesize:async()=>Buffer.from('audio')},media:{normalize:async()=>({duration:1}),fit:async()=>{}},bridge:{inTimeline:async(b,fn)=>fn(),fill:async(b,f,p)=>({nodeId:p.jobId})}});
+  const e=new Engine({dir,vault:{status:()=>({volc:true}),redact:String},providers:{key:()=> 'test',synthesize:async()=>Buffer.from('audio')},media:{normalize:async()=>({duration:1}),fit:async(_in,out)=>fs.writeFileSync(out,'mock WAV')},bridge:{inTimeline:async(b,fn)=>fn(),fill:async(b,f,p)=>({nodeId:p.jobId})}});
   const binding={id:'clip',projectId:'p',timelineId:'t',start:0,end:48,trackIndex:1,trackType:'audio',fps:{n:24,d:1}};
   e.store.data.sessions=[{id:'s',clips:[],rows:Array.from({length:count},(_,i)=>({id:'r'+i,binding:{...binding,id:'clip'+i},offset:0,frames:48,text:'台词'+i,originalText:'台词'+i,revision:0,overrides:{},selected:true}))}];
   return {e,dir,rows:e.store.data.sessions[0].rows,payload:{sessionId:'s',rowIds:e.store.data.sessions[0].rows.map(r=>r.id),options:{provider:'volc',voiceId:'test'}}};

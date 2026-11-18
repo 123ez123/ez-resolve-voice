@@ -1,0 +1,46 @@
+{
+  "version": "0.8.1",
+  "date": "2026-11-19",
+  "baseline": "cinema-iteration-013",
+  "backend": {
+    "casesPerRound": 119,
+    "rounds": 3,
+    "failed": 0,
+    "parallelSameNameWritesPerRound": 100
+  },
+  "ui": {
+    "casesPerRound": 105,
+    "rounds": 3,
+    "failed": 0,
+    "uncaughtRendererErrors": 0,
+    "staticButtonsCheckedInEditingState": 82,
+    "buttonIdentifiersObservedAcrossTestedStates": 105,
+    "identifiersMissingClick": [],
+    "widthsForWorkflowSwitching": [
+      360,
+      480,
+      1280
+    ]
+  },
+  "nativeMac": {
+    "files": [
+      "02 阿岚 我看见了 V1.wav",
+      "01 小禾 灯还亮着吗 V1.wav"
+    ],
+    "added": 2,
+    "duplicates": 2,
+    "version": "0.8.1",
+    "rendererErrors": 0
+  },
+  "sample": {
+    "seconds": 120,
+    "timelineItemsRenamedAndVerified": 13,
+    "audioFilesCopiedAndHashChecked": 13
+  },
+  "packageSha256": {
+    "macOS": "fae540bcbaf784ddf52a3131241a17d78b1a42255b4f2d33f02cded6dae0f040",
+    "Windows": "16a7ad69cc1fd8171e57a8c615ed5ac4a0f340c2c0d7c7a27d032115a67751de"
+  },
+  "windowsNative": "未验证",
+  "secretScan": "凭据内容匹配为零"
+}

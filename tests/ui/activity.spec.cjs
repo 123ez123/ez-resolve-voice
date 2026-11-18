@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./audit-fixture.cjs');
 const {setup}=require('./fixtures.cjs');
 
 test('原声新声直接播放，按钮反馈暂停与切换，不出现播放器',async({page})=>{

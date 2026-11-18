@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test'),{setup}=require('./fixtures.cjs');
+const {test,expect}=require('./audit-fixture.cjs'),{setup}=require('./fixtures.cjs');
 
 test('重开纯整段批次保持转换路径，不能把无台词任务误切成文字配音',async({page})=>{
  await setup(page,{whole:true});await expect(page.locator('#provider')).toHaveValue('runninghub');await expect(page.locator('#model')).toHaveValue('convert');await expect(page.locator('#voice-mode')).toHaveValue('reference');await expect(page.locator('#emotion')).toBeDisabled();await expect(page.locator('#emotion')).toHaveAttribute('aria-checked','true');await expect(page.locator('#emotion-note')).toContainText('不改词');

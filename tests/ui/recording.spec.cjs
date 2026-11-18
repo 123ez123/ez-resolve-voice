@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test'),{setup}=require('./fixtures.cjs');
+const {test,expect}=require('./audit-fixture.cjs'),{setup}=require('./fixtures.cjs');
 async function fakeMic(page){
   await page.addInitScript(()=>{
     window.micTracks=[];window.micRequests=0;

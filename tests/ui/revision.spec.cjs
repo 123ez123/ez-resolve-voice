@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');const {setup}=require('./fixtures.cjs');
+const {test,expect}=require('./audit-fixture.cjs');const {setup}=require('./fixtures.cjs');
 test('不改音色只改词：选择原音色、参考情绪、点击本句生成前保存最后输入',async({page})=>{
  await setup(page);await expect(page.locator('#voice-mode')).toHaveValue('original');await expect(page.locator('#provider')).toHaveValue('runninghub');await expect(page.locator('#model')).toBeHidden();await reveal(page,'#model');await expect(page.locator('#model')).toBeVisible();await expect(page.locator('#emotion')).toBeEnabled();await page.locator('#emotion').click();
  await page.locator('[data-text="r"]').fill('只修改这句台词');await page.locator('[data-generate="r"]').click();

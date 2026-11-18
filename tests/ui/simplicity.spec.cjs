@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');const {setup}=require('./fixtures.cjs');
+const {test,expect}=require('./audit-fixture.cjs');const {setup}=require('./fixtures.cjs');
 test('首屏只显示主要导入，筛选按需展开',async({page})=>{
  await setup(page,{openSession:false});await expect(page.locator('#add-playhead')).toBeVisible();await expect(page.locator('#color-filter')).toBeHidden();await expect(page.locator('#workbench')).toBeHidden();
  await page.locator('#source-more summary').focus();await page.keyboard.press('Enter');await expect(page.locator('#color-filter')).toBeVisible();await page.locator('#color-filter').selectOption('Blue');await page.locator('#scan').click();await expect(page.locator('#clips')).toContainText('Blue');

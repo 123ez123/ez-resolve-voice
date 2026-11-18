@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./audit-fixture.cjs');
 const {setup}=require('./fixtures.cjs');
 
 async function emptyClip(page,{legacy=false,mixed=false}={}){

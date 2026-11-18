@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test'),{setup}=require('./fixtures.cjs');
+const {test,expect}=require('./audit-fixture.cjs'),{setup}=require('./fixtures.cjs');
 test('重复生成复用已有声音时准确提示，不声称再次付费提交',async({page})=>{
  await setup(page);await page.evaluate(()=>{const request=window.ez.request;window.ez.request=async(m,p)=>m==='generate'?[testState.jobs[0]]:request(m,p);});await page.locator('#generate').click();await expect(page.locator('#toast-message')).toHaveText('已复用 1 句已有声音。');
 });

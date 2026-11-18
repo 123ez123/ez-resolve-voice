@@ -27,6 +27,18 @@ function renderActivity(){
   $('activity-hint').textContent=activity.persistent?'仅本机保留最近 100 条':'记录暂存于本次窗口，关闭后不保留';
   $('activity-open').classList.toggle('unread',!$('activity-dialog').open&&activity.entries.length>0);
 }
+// 批量菜单与回填菜单共享悬浮空间。选择操作或移开时收起，避免遮住进度条上的停止按钮。
+const actionMenus=[...document.querySelectorAll('.batch-more,.fill-more')];
+for(const menu of actionMenus){
+  menu.addEventListener('toggle',()=>{if(menu.open)for(const other of actionMenus)if(other!==menu)other.open=false;});
+  menu.addEventListener('click',event=>{if(event.target.closest('button'))menu.open=false;});
+}
+document.addEventListener('pointerdown',event=>{for(const menu of actionMenus)if(menu.open&&!menu.contains(event.target))menu.open=false;});
+document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape'||document.querySelector('dialog:modal'))return;
+  const open=actionMenus.find(menu=>menu.open);
+  if(open){open.open=false;open.querySelector('summary').focus();event.preventDefault();}
+});
 function openActivity(){renderActivity();$('activity-dialog').showModal();$('activity-open').classList.remove('unread');}
 bind('activity-open',openActivity);bind('toast-history',openActivity);
 bind('activity-clear',()=>activity.clear());
@@ -258,7 +270,7 @@ $('color-filter').onchange=()=>{
   const filtered=!!$('color-filter').value;$('scan').textContent=filtered?'按颜色导入':'添加';
   $('scan').title=filtered?'建立新批次，旧配音保留在历史里':'添加到当前批次';
 };
-bind('welcome-scan',()=>scan('playhead'));bind('add-playhead',()=>scan('playhead'));bind('refresh-context',refreshContext);
+bind('add-playhead',()=>scan('playhead'));bind('refresh-context',refreshContext);
 document.querySelectorAll('[data-mode]').forEach(button=>button.onclick=()=>{mode=button.dataset.mode;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b===button));syncSourceScope();$('source-caption').textContent=mode==='track'?'读取这一轨的全部片段，统一角色声音':'读取播放头所在的声音片段';});
 $('sessions').onclick=e=>{const b=e.target.closest('[data-session]');if(b)action(()=>changeSource(()=>activateSession(b.dataset.session,{resetVoice:sessionId!==b.dataset.session})));};
 $('clip-errors').onclick=e=>{const b=e.target.closest('[data-retry-clip]');if(b)action(()=>request('analyze',{sessionId,clipIds:[b.dataset.retryClip]}),b);};

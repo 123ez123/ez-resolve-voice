@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test'),{setup}=require('./fixtures.cjs');
+const {test,expect}=require('./audit-fixture.cjs'),{setup}=require('./fixtures.cjs');
 async function prepare(page){await setup(page);await page.evaluate(()=>{testState.sessions.push({...structuredClone(testState.sessions[0]),id:'s2',name:'第二批次',rows:[],clips:[]});testState.roles=[{id:'voice',name:'角色甲',options:{provider:'runninghub',voiceMode:'reference',referenceRoleId:'voice',model:'indextts2'},reference:{file:'/voice.wav',name:'样音',duration:3}},{id:'voice2',name:'角色乙',options:{provider:'volc',voiceId:'v'}}];testState.sessions[0].rows[0].overrides={referenceRoleId:'voice',voiceMode:'reference',provider:'runninghub'};emitState();});}
 async function history(page){await page.locator('.history summary').click();await page.locator('#history-manage').click();}
 async function menu(page,id){await page.locator(`[data-managed-id="${id}"] summary`).click();}

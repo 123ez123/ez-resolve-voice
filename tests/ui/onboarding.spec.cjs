@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./audit-fixture.cjs');
 const {setup}=require('./fixtures.cjs');
 test('批量标题来自实际素材时间线，不误显示当前播放头所在时间线',async({page})=>{
  await setup(page);await page.evaluate(()=>{const s=testState.sessions[0];s.context.timeline='无关的当前时间线';s.clips[0].binding.timelineName='实际来源甲';emitState();});await expect(page.locator('#session-subtitle')).toContainText('实际来源甲');await expect(page.locator('#session-subtitle')).not.toContainText('无关');

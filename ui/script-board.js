@@ -10,11 +10,11 @@
   sound.onended = () => { playing = null; renderTakes(); };
   function guard(fn) {
     return async () => {
-      if (busy) return;
-      busy = true; $('script-scenes').disabled = true;
+      if (busy) { if(dlg.open)message('正在处理，请稍候…');return; }
+      busy = true; $('script-scenes').disabled = true;$('script-actions').inert=true;
       dlg.querySelector('.script-body').inert = true;
-      try { await fn(); } catch (error) { if(dlg.open)message(error.message);else toast(error.message,true); }
-      finally { busy = false; dlg.querySelector('.script-body').inert = false; $('script-scenes').disabled = false; }
+      try { await fn(); } catch (error) { if(dlg.open){message(error.message);activity.add({message:error.message,error:true,context:scene?.title||'剧本分析配音'});}else toast(error.message,true); }
+      finally { busy = false;$('script-actions').inert=false; dlg.querySelector('.script-body').inert = false; $('script-scenes').disabled = false; }
     };
   }
   const cues={whispers:'低声',shouts:'喊出',crying:'哽咽',curious:'试探',sighs:'叹气',laughs:'笑出声',hesitates:'迟疑',calmly:'平静',angrily:'愤怒',relieved:'释然'};
@@ -85,8 +85,8 @@
     $('script-stop').hidden=!jobs.some(j=>['queued','running'].includes(j.status));
   }
   function loadScene(value) {
-    stopSound(); scene=value; dirty=false; filter=''; choices.clear(); jobs=[];
-    $('script-actions').hidden=!scene;
+    stopSound(); scene=value;document.body.classList.toggle('has-script-scene',!!scene); dirty=false; filter=''; choices.clear(); jobs=[];
+    $('script-actions').hidden=!scene;$('script-new').hidden=!scene;
     $('script-input').hidden=!!scene; $('script-review').hidden=!scene;
     if (!scene) { message('分析后可逐句核对，再生成声音。'); return; }
     selected=new Set(scene.rows.map(r=>r.id)); voiceMap=new Map(scene.voices.map(v=>[v.speaker,v.voiceId]));
@@ -101,6 +101,7 @@
   }
   async function scenes(id='') {
     const entries=await request('scriptList');
+    document.querySelector('.scene-navigation').hidden=!entries.length&&!scene;
     $('script-scenes').innerHTML='<option value="">＋ 新场次</option>'+entries.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.title)+'</option>').join('');
     $('script-scenes').value=id;
   }
@@ -122,12 +123,24 @@
     const result=await request('scriptGenerate',{id:scene.id,revision:scene.revision,rowIds,force:mode==='new',acknowledgeUncertain:uncertain.map(j=>j.id)});
     message('已处理 '+result.length+' 句，可在句下查看生成状态和版本。');await refreshJobs();
   }
-  $('script-open').onclick=guard(async()=>{
-    await flushEdits();
+  function showWorkflow(script){
+    document.body.classList.toggle('is-script',script);
+    $('script-open').setAttribute('aria-pressed',String(script));
+    $('script-close').setAttribute('aria-pressed',String(!script));
+  }
+  const openScript=guard(async()=>{
+    if(dlg.open)return;
     if(demo)throw Error('请在已安装的插件中使用剧本配音');
-    dlg.showModal();await scenes(scene?.id);if(!scene)loadScene(null);
-    await refreshJobs();clearInterval(timer);timer=setInterval(refreshJobs,1200);
+    await flushEdits();
+    // 剧本和时间线共用窗口顶部的模式切换，原来选中的时间线批次继续留在后台。
+    dlg.show();showWorkflow(true);if(!scene)loadScene(null);
+    await scenes(scene?.id);await refreshJobs();clearInterval(timer);timer=setInterval(refreshJobs,1200);
   });
+  $('script-open').onclick=async()=>{await openScript();if(dlg.open&&!scene)$('script-source').focus();};
+  const newScript=guard(async()=>{
+    await save();$('script-scenes').value='';loadScene(null);
+  });
+  $('script-new').onclick=async()=>{await newScript();if(!scene)$('script-source').focus();};
   const analyze=manual=>guard(async()=>{
     message(manual?'正在导入台词…':'DeepSeek 正在分析本场剧本…');
     const draft=await request('scriptAnalyze',{manual,title:$('script-name').value,source:$('script-source').value});
@@ -174,7 +187,8 @@
     const ids=fillChoices();if(ids.some(id=>!id))throw Error('请先完成全场当前版本的配音');
     message('正在按角色回填…');
     const r=await request('scriptFill',{id:scene.id,revision:scene.revision,jobIds:ids});
-    message(r.timeline+' · '+r.roles+' 条角色轨 · 新增 '+r.added+' 句'+(r.existing?'，已有 '+r.existing+' 句':''));
+    const summary=r.timeline+' · '+r.roles+' 条角色轨 · 新增 '+r.added+' 句'+(r.existing?'，已有 '+r.existing+' 句':'');
+    message(summary);activity.add({message:'剧本回填完成',detail:summary,context:scene.title});
   });
   $('script-stop').onclick=guard(async()=>{await request('scriptStop',{id:scene.id});await refreshJobs();message('已停止本场生成');});
   const close=guard(async()=>{
@@ -183,7 +197,13 @@
       if(!window.confirm(error.message+'。要放弃本次未保存的编辑并关闭吗？'))throw error;
       loadScene(await request('scriptOpen',{id:scene.id}));
     }
-    stopSound();clearInterval(timer);dlg.close();
+    stopSound();clearInterval(timer);dlg.close();showWorkflow(false);$('script-close').focus();
   });
-  $('script-close').onclick=close;dlg.oncancel=e=>{e.preventDefault();close();};
+  $('script-close').onclick=()=>{if(dlg.open)return close();$('add-playhead').focus();};
+  dlg.oncancel=e=>{e.preventDefault();close();};
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&dlg.open&&!e.defaultPrevented&&!document.querySelector('dialog:modal')){
+      e.preventDefault();close();
+    }
+  });
 })();

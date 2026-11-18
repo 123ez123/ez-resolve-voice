@@ -2,7 +2,7 @@ const {test}=require('node:test');const assert=require('node:assert/strict');con
 const {Engine}=require('../lib/engine.cjs');const {Store,Vault}=require('../lib/store.cjs');const {timecodeFrame,fpsRatio}=require('../lib/resolve.cjs');
 function fixture(t){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ez-voice-test-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));let calls=0;
   const providers={key:()=> 'test',synthesize:async()=>{calls++;return Buffer.from('audio');}};
-  const engine=new Engine({dir,vault:{status:()=>({volc:true}),redact:s=>String(s)},providers,media:{normalize:async()=>({duration:2.001}),fit:async()=>({duration:2.042})},bridge:{inTimeline:async(_binding,fn)=>fn(),fill:async(binding,file,p)=>({nodeId:p.jobId,start:binding.start+p.startOffsetFrames})}});
+  const engine=new Engine({dir,vault:{status:()=>({volc:true}),redact:s=>String(s)},providers,media:{normalize:async()=>({duration:2.001}),fit:async(_input,out)=>{fs.writeFileSync(out,'mock WAV');return {duration:2.042};}},bridge:{inTimeline:async(_binding,fn)=>fn(),fill:async(binding,file,p)=>({nodeId:p.jobId,start:binding.start+p.startOffsetFrames})}});
   const binding={id:'original',start:86400,end:86640,fps:{n:24,d:1},trackIndex:1,trackType:'audio',projectId:'project',timelineId:'timeline'};
   engine.store.data.sessions=[{id:'s',clips:[],rows:[{id:'r',binding,offset:25,frames:48,text:'原台词',originalText:'原台词',sourceFile:'source.wav',revision:0,selected:true,overrides:{}}]}];
   return {engine,dir,binding,calls:()=>calls};

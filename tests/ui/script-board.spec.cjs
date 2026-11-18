@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./audit-fixture.cjs');
 const {setup}=require('./fixtures.cjs');
 test('剧本从独立入口审稿、按角色生成、重新打开后沿用原音轨批次',async({page})=>{
  await setup(page);

@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');const {setup}=require('./fixtures.cjs');
+const {test,expect}=require('./audit-fixture.cjs');const {setup}=require('./fixtures.cjs');
 // 用可控状态复现边界，验证用户真正看到的范围和传给后台的参数，不调用付费服务。
 test('过滤后显示隐藏所选；全选只影响所见，“仅选当前”明确替换范围',async({page})=>{
  await setup(page);await page.evaluate(()=>{const s=testState.sessions[0];s.clips.push({...s.clips[0],id:'c2',binding:{...s.clips[0].binding,name:'另一角色.wav'}});s.rows.push({...s.rows[0],id:'r3',clipId:'c2'});emitState();});

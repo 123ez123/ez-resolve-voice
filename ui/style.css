@@ -96,3 +96,32 @@ body.compact{min-width:360px}.compact .sidebar{width:100%;padding:16px}.compact 
 #script-gaps label{display:flex;align-items:center;gap:6px;margin:4px 0;color:var(--muted)}
 #script-gaps label span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #script-gaps input{width:5em}
+
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.workflows{display:flex;gap:10px;flex-shrink:0;padding:11px 18px;background:#13171b;border-bottom:1px solid var(--border)}
+.workflows button{flex:1 1 0;display:flex;align-items:center;gap:11px;max-width:350px;min-width:0;min-height:58px;padding:8px 14px;text-align:left;background:#252b32;border:1px solid #5d6670;border-radius:9px;color:#f1f4f6}
+.workflow-icon{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:#39433e;color:#c1fa83}
+.workflow-icon svg{width:20px;height:20px}.workflows strong,.workflows small{display:block}
+.workflows strong{font-size:16px;line-height:1.35}.workflows small{font-size:11px;color:#c0c8cc;margin-top:1px}
+.workflows button[aria-pressed="true"]{border-color:var(--accent);background:#283626;box-shadow:inset 3px 0 0 var(--accent)}
+.workflows button[aria-pressed="true"] .workflow-icon{background:var(--accent);color:#1c2716}
+.workflows button:hover,.workflows button:focus-visible{background:#344136;border-color:var(--accent)}
+body.is-script .workspace,body.is-script #workspace-toggle{display:none}
+#script-dialog[open]{position:relative;inset:auto;margin:0;flex:1 1 0;min-height:0;width:100%;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none;overflow:hidden;background:#171b21}
+#script-dialog .script-body{align-content:start;flex:1 1 auto;min-height:0;width:100%;max-width:960px;box-sizing:border-box;margin-inline:auto}
+#script-input{gap:12px}#script-source{min-height:136px}
+#script-input>.primary{justify-self:start;min-height:40px;min-width:126px}
+#script-input>#script-manual{justify-self:start}
+.scene-navigation{display:flex;align-items:flex-end;gap:8px}.scene-navigation>.field{flex:1;min-width:0}
+#add-playhead,#analyze:not(:disabled),#generate:not(:disabled),#script-one:not(:disabled){border-color:var(--accent-border);color:var(--accent-text);background:var(--accent-soft);min-height:36px;font-weight:650}
+#add-playhead{min-height:40px;border-color:var(--accent)}
+#fill:not(:disabled),#script-fill:not(:disabled){background:var(--accent);border-color:var(--accent);color:#19220e;font-weight:700}
+.script-actions button,.action-buttons button{min-height:34px}
+@media(max-width:560px){.workflows{padding:8px 10px;gap:6px}.workflows button{gap:7px;padding:8px;min-height:54px}.workflow-icon{width:26px;height:28px}.workflows strong{font-size:14px}.workflows small{font-size:10px}.screenplay .script-body{padding:10px 14px}}
+
+.brand .connection{flex:0 1 auto;font-size:11px;font-weight:450;margin:0 0 0 3px}
+body.is-script:not(.has-script-scene) .context-band{display:none}
+@media(max-width:560px){.workflows strong{font-size:16px}.compact .topbar{gap:6px;padding:8px 12px}.compact .brand{gap:8px}.compact .brand .connection{flex-basis:auto}}
+
+.operation #cancel{min-height:32px;min-width:56px;padding:4px 10px;border:1px solid var(--save);border-radius:6px;color:var(--save)}
+#voice-more[open] .advanced-grid{max-height:min(34vh,325px);overflow-y:auto}

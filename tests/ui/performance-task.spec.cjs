@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');const {setup}=require('./fixtures.cjs');
+const {test,expect}=require('./audit-fixture.cjs');const {setup}=require('./fixtures.cjs');
 async function prepare(page,type='cough'){await page.locator('#prepare-open').click();await page.locator('#prepare-type').selectOption(type);await page.locator('#simple-submit').click();await expect(page.locator('[data-row="performance-c"]')).toBeVisible();}
 test('读取咳嗽整段不识别也不生成，保留原台词；元数据独立于台词',async({page})=>{
  await setup(page);await prepare(page);const r=page.locator('[data-row="performance-c"]');await expect(r.locator('textarea')).toHaveCount(0);await expect(r).toContainText('整段换声');await expect(page.locator('[data-text]')).toHaveCount(2);await expect(page.locator('#model')).toHaveValue('convert');await expect(page.locator('#voice-mode')).toHaveValue('reference');await expect(page.locator('#emotion')).toBeDisabled();await expect(page.locator('#emotion')).toHaveAttribute('aria-checked','true');await expect(page.locator('#emotion-note')).toContainText('不改词');

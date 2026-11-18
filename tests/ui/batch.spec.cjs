@@ -1,4 +1,4 @@
-const {test,expect}=require('@playwright/test');
+const {test,expect}=require('./audit-fixture.cjs');
 // 隔离的界面测试替身：验证用户操作传给后台的范围，不调用云 API。
 async function setup(page,count=6){await page.addInitScript(({count})=>{
   const binding={id:'clip',timelineId:'t1',timelineName:'第一场',start:90000,end:90100,fps:{n:25,d:1},trackIndex:1};
