@@ -1,2 +1,2 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<BlackmagicDesign><Plugin><Id>com.ez.voice</Id><Name>EZ Voice · 角色配音</Name><Version>0.6.1</Version><Description>角色整轨换声、配音与原位回填</Description><FilePath>main.cjs</FilePath></Plugin></BlackmagicDesign>
+<BlackmagicDesign><Plugin><Id>com.ez.voice</Id><Name>EZ Voice · 角色配音</Name><Version>0.7.0</Version><Description>角色整轨换声、配音与原位回填</Description><FilePath>main.cjs</FilePath></Plugin></BlackmagicDesign>

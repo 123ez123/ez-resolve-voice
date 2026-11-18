@@ -64,6 +64,13 @@ if(primary)app.whenReady().then(async()=>{
     return net.fetch(pathToFileURL(file).href,{headers:request.headers});
   });
   const handlers={
+    scriptStop:p=>engine.stopScript(p.id),
+    scriptList:()=>engine.scripts.drafts.map(({id,title})=>({id,title})),
+    scriptOpen:p=>engine.scripts.get(p.id),
+    scriptAnalyze:p=>engine.scripts.analyze(p),
+    scriptSave:p=>engine.scripts.save(p),
+    scriptGenerate:p=>engine.generateScript(p),
+    scriptJobs:p=>engine.store.data.jobs.filter(j=>j.sessionId===p.id&&j.params.kind==='script').map(({id,rowId,status,error,submissionPending,revision,params})=>({id,rowId,status,error,submissionPending,revision,voiceId:params.voiceId})),
     manageLibrary:p=>engine.manageLibrary(p),
     retryStorage:()=>engine.retryStorage(),
     exportRecovery:async()=>{
@@ -113,5 +120,5 @@ if(primary)app.whenReady().then(async()=>{
 app.on('window-all-closed',()=>app.quit());
 app.on('before-quit',event=>{
   if(!mayClose()){event.preventDefault();return;}
-  engine?.cancel();luaClient?.close();try{workflow?.CleanUp();}catch{}
+  engine?.cancel(true);luaClient?.close();try{workflow?.CleanUp();}catch{}
 });
