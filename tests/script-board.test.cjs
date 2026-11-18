@@ -74,3 +74,42 @@ test('本地规范台词免密钥导入，错误行整批拒绝，补句分配�
  const saved=engine.scripts.save({...s,rows});assert.ok(saved.rows[2].id);
  assert.throws(()=>engine.scripts.save({...saved,revision:0}),/更新/);
 });
+test('模型生成可审阅情绪，保留原词，将表演标签和导演提示按 Eleven 格式传入',async()=>{
+  const annotated=lines.map((r,i)=>({...r,cue:i?'crying':'whispers'}));
+  const rows=await extractDialogue({key:()=>'',json:async()=>reply(annotated)},source);
+  assert.deepEqual(rows.map(r=>r.cue),['whispers','crying']);assert.deepEqual(rows.map(r=>r.text),lines.map(r=>r.text));
+  await assert.rejects(extractDialogue({key:()=>'',json:async()=>reply([{...annotated[0],cue:'[绕过校验]'}])},source),/未知表演/);
+  const provider=new Providers({get:()=> 'fixture',redact:String},{fetchImpl:async(url,opts)=>{
+    const body=JSON.parse(opts.body);assert.equal(body.model_id,'eleven_v4');assert.equal(body.text,'[whispers] [克制] 别走。');return new Response(Buffer.from('audio'));
+  }});
+  await provider.synthesize({provider:'eleven',kind:'script',voiceId:'A',text:'别走。',direction:'克制',cue:'whispers'});
+});
+test('剧本回填预检锁轨与碰撞、保存锚点、跨角色分色、部分失败重试及旧版本保护',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ez-script-fill-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const files=new Set(),writes=[];let locked=true,collision=true,failOnce=true,head='00:00:02:00',target='one';
+  const tl={GetUniqueId:()=>target,GetName:()=>target,GetSetting:k=>k==='timelineFrameRate'?'24':'0',
+    GetCurrentTimecode:()=>head,GetTrackCount:()=>1,GetTrackName:()=>'EZ 对白 · 乙',GetIsTrackLocked:()=>locked,
+    GetItemListInTrack:()=>collision?[{GetStart:()=>80,GetEnd:()=>99}]:[]};
+  const bridge={context:async()=>({project:{GetUniqueId:()=>'p'},timeline:tl}),fill:async(b,file,opts)=>{
+    writes.push([b.start,opts.trackName,opts.roleColor]);if(failOnce&&opts.trackName.endsWith('乙')){failOnce=false;throw Error('模拟断点');}
+    const key=target+opts.jobId,duplicate=files.has(key);files.add(key);return {duplicate};
+  }};
+  const e=new Engine({dir,bridge,media:{fit:async(_,out)=>fs.writeFileSync(out,'audio')},vault:{get:()=>'',status:()=>({}),redact:String}});
+  const s=await e.scripts.analyze({manual:true,source:'甲：别走。\n乙：我在。\n甲：回来。',title:'测试'}),voices=[{speaker:'甲',voiceId:'A'},{speaker:'乙',voiceId:'B'}];
+  e.scripts.save({...s,rows:s.rows.map((r,i)=>({...r,leadSeconds:i===1?.5:0})),voices});
+  const jobIds=s.rows.map((r,i)=>{
+    const id='j'+i,folder=path.join(dir,'outputs',id);fs.mkdirSync(folder,{recursive:true});const file=path.join(folder,'声.wav');fs.writeFileSync(file,'mock');
+    e.store.data.jobs.push({id,rowId:r.id,sessionId:s.id,duration:1,file,revision:r.revision,status:'complete',params:{kind:'script',speaker:r.speaker,voiceId:voices.find(v=>v.speaker===r.speaker).voiceId}});return id;
+  });
+  const args=()=>({id:s.id,revision:s.revision,jobIds});
+  await assert.rejects(e.scripts.fill(args()),/锁定/);locked=false;await assert.rejects(e.scripts.fill(args()),/空位/);
+  assert.equal(writes.length,0);assert.equal(s.placements,undefined);
+  collision=false;await assert.rejects(e.scripts.fill(args()),/第 2 句/);head='00:00:10:00';
+  const done=await e.scripts.fill(args());assert.deepEqual([done.added,done.existing,done.frames],[2,1,84]);
+  assert.deepEqual(writes.slice(-3).map(x=>x[0]),[48,84,108]);assert.equal(writes.at(-1)[2],writes[0][2]);assert.notEqual(writes.at(-2)[2],writes[0][2]);
+  assert.equal((await e.scripts.fill(args())).existing,3);
+  const old=s.rows[0].revision;e.scripts.save({...s,rows:s.rows.map((r,i)=>({...r,leadSeconds:i===0?.25:r.leadSeconds}))});assert.equal(s.rows[0].revision,old);
+  await assert.rejects(e.scripts.fill(args()),/留白或帧率/);
+  target='another';assert.equal((await e.scripts.fill(args())).added,3);
+  await assert.rejects(e.scripts.fill({...args(),jobIds:[...jobIds].reverse()}),/第 1 句/);
+});

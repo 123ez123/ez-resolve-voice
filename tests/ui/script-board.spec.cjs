@@ -25,6 +25,7 @@ test('剧本从独立入口审稿、按角色生成、重新打开后沿用原�
  await page.locator('#script-analyze').click();
  await expect(page.locator('.script-line')).toHaveCount(2);
  await page.locator('#script-filter').selectOption('乙');await expect(page.locator('.script-line')).toHaveCount(1);
+ await page.locator('[data-voice-for="乙"]').selectOption('custom');
  await page.locator('[data-speaker="乙"]').fill('voiceB');
  await page.locator('.script-line textarea').fill('改过的台词');
  await page.locator('#script-generate').click();
@@ -57,4 +58,27 @@ test('可选本机导入和缺密钥反馈留在弹窗内，剧本输入可继�
  await page.locator('#script-manual').click();await expect(page.locator('#script-status')).toContainText('第 2 行');
  await page.locator('#script-analyze').click();await expect(page.locator('#script-status')).toContainText('DeepSeek API Key');
  await expect(page.locator('#script-source')).toHaveValue('甲：等等。\n场景说明');
+});
+test('窄窗导演可看情绪、选音色、设停顿，按全场原序将不同角色的版本回填',async({page})=>{
+  await page.setViewportSize({width:400,height:720});await setup(page,{openSession:false});
+  await page.evaluate(()=>{
+    const old=ez.request;
+    let scene={id:'s1',revision:0,title:'末班车',source:'甲：等等。乙：快来！',voices:[],rows:['甲','乙'].map((speaker,i)=>({id:'d'+i,speaker,revision:0,text:i?'快来！':'等等。',direction:i?'由惊转喜':'怕被发现',cue:i?'shouts':'whispers'}))},jobs=[];
+    ez.request=async(m,p)=>{
+      if(m==='scriptList')return [scene];if(m==='scriptOpen')return structuredClone(scene);if(m==='scriptJobs')return jobs;
+      if(m==='scriptSave'){scene={...scene,rows:p.rows,voices:p.voices,revision:scene.revision+1};return structuredClone(scene);}
+      if(m==='scriptGenerate'){jobs=scene.rows.map((r,i)=>({id:'take'+i,rowId:r.id,status:'complete',revision:0,voiceId:scene.voices[i].voiceId}));return jobs;}
+      if(m==='scriptFill'){window.fillPayload=p;return {timeline:'测试片场',roles:2,added:2,existing:0};}
+      return old(m,p);
+    };
+  });
+  await page.locator('#script-open').click();await page.locator('#script-scenes').selectOption('s1');
+  await expect(page.locator('[aria-label="情绪与表演"]').first()).toHaveValue('怕被发现');await expect(page.locator('#script-fill')).toBeHidden();
+  await page.locator('[data-voice-for="甲"]').selectOption({label:'Sarah'});await page.locator('[data-voice-for="乙"]').selectOption({label:'George'});
+  await page.locator('#script-timing summary').click();await page.getByLabel('第 2 句前留白秒数').fill('0.5');
+  await page.locator('#script-generate').click();await expect(page.locator('#script-fill')).toBeEnabled();
+  await page.locator('#script-filter').selectOption('乙');await page.locator('#script-fill').click();
+  expect((await page.evaluate(()=>fillPayload)).jobIds).toEqual(['take0','take1']);
+  await expect(page.locator('#script-status')).toContainText('2 条角色轨 · 新增 2 句');
+  expect(await page.locator('#script-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
 });

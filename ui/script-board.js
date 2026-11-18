@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const dlg = $('script-dialog');
-  let scene, voices = [], jobs = [], busy = false, dirty = false, timer, poll = false;
+  let scene, voices = [{id:'EXAVITQu4vr4xnSDxMaL',name:'Sarah'},{id:'JBFqnCBsd6RMkjVDRZzb',name:'George'}], jobs = [], busy = false, dirty = false, timer, poll = false;
   let selected = new Set(), filter = '', choices = new Map(), voiceMap = new Map();
   let playing = null;
   const sound = new Audio();
@@ -17,25 +17,48 @@
       finally { busy = false; dlg.querySelector('.script-body').inert = false; $('script-scenes').disabled = false; }
     };
   }
+  const cues={whispers:'低声',shouts:'喊出',crying:'哽咽',curious:'试探',sighs:'叹气',laughs:'笑出声',hesitates:'迟疑',calmly:'平静',angrily:'愤怒',relieved:'释然'};
   const names = () => [...new Set(scene.rows.map(row => row.speaker))];
   const visible = () => scene.rows.filter(row => !filter || row.speaker === filter);
   function renderRoles() {
     if (!names().includes(filter)) filter = '';
     $('script-filter').innerHTML = '<option value="">全部角色</option>'+names().map(n=>'<option>'+esc(n)+'</option>').join('');
     $('script-filter').value = filter;
-    $('script-roles').innerHTML = names().map(n=>'<label class="field"><span>'+esc(n)+'</span><input data-speaker="'+esc(n)+'" list="script-voice-list" placeholder="选择或输入音色 ID" value="'+esc(voiceMap.get(n)||'')+'"></label>').join('');
+    $('script-roles').innerHTML = names().map(n=>{
+      const chosen=voiceMap.get(n)||'',custom=chosen&&!voices.some(v=>v.id===chosen);
+      return '<div class="field"><label>'+esc(n)+'<select data-voice-for="'+esc(n)+'"><option value="">选择角色声音</option>'+
+        voices.map(v=>'<option value="'+esc(v.id)+'" '+(v.id===chosen?'selected':'')+'>'+esc(v.name)+'</option>').join('')+
+        '<option value="custom" '+(custom?'selected':'')+'>输入 Voice ID…</option></select></label>'+
+        '<input aria-label="'+esc(n)+' 的音色 ID" data-speaker="'+esc(n)+'" placeholder="粘贴 Voice ID" '+(custom?'':'hidden')+' value="'+esc(chosen)+'"></div>';
+    }).join('');
   }
+  function renderGaps(){
+    if(!$('script-timing').open||!scene)return;
+    $('script-gaps').innerHTML=scene.rows.map((r,i)=>'<label><span>'+esc((i+1)+' · '+r.speaker+' · '+r.text)+'</span><input data-gap="'+esc(r.id)+'" type="number" aria-label="第 '+(i+1)+' 句前留白秒数" step="0.01" min="0" max="30" value="'+esc(r.leadSeconds||0)+'"> 秒</label>').join('');
+  }
+  $('script-timing').ontoggle=renderGaps;
+  $('script-gaps').oninput=e=>{if(e.target.dataset.gap){const r=scene.rows.find(r=>r.id===e.target.dataset.gap);r.leadSeconds=e.target.valueAsNumber;dirty=true;}};
   function renderRows() {
+    renderGaps();
     $('script-lines').innerHTML = visible().map(row => {
       const id = esc(row.id);
-      return '<article class="script-line" data-id="'+id+'"><label><input type="checkbox" data-pick '+(selected.has(row.id)?'checked':'')+'> 选中</label>'+
-        '<label class="field"><span>角色</span><input data-field="speaker" maxlength="64" value="'+esc(row.speaker)+'"></label>'+
-        '<label class="field"><span>台词</span><textarea data-field="text" maxlength="4000" rows="2">'+esc(row.text)+'</textarea></label>'+
-        '<label class="field"><span>表演指导</span><input data-field="direction" maxlength="240" value="'+esc(row.direction)+'"></label>'+
+      return '<article class="script-line" data-id="'+id+'"><div class="script-speaker">'+
+        '<input type="checkbox" aria-label="选中本句" data-pick '+(selected.has(row.id)?'checked':'')+'>'+
+        '<input data-field="speaker" aria-label="角色" maxlength="64" value="'+esc(row.speaker)+'"></div>'+
+        '<textarea data-field="text" aria-label="台词" maxlength="4000" rows="2">'+esc(row.text)+'</textarea>'+
+        '<div class="script-direction"><span>情绪</span><input aria-label="情绪与表演" data-field="direction" maxlength="240" placeholder="填写表演指导" value="'+esc(row.direction)+'">'+
+        '<select data-field="cue" aria-label="演法标签" title="选择送给 ElevenLabs 的演法标签"><option value="">按指导</option>'+Object.entries(cues).map(([key,label])=>'<option value="'+key+'" '+(row.cue===key?'selected':'')+'>'+label+'</option>').join('')+'</select></div>'+
         (row.temporary?'<button data-discard>移除补句</button>':'')+'<div class="script-takes"></div></article>';
     }).join('');
     $('script-all').checked = visible().length>0 && visible().every(r=>selected.has(r.id));
     renderTakes();
+  }
+  function fillChoices(){
+    return scene.rows.map(row=>{
+      const takes=jobs.filter(j=>j.rowId===row.id&&j.status==='complete');
+      const pick=takes.find(j=>j.id===choices.get(row.id))||takes[0];
+      return pick&&pick.revision===row.revision&&pick.voiceId===voiceMap.get(row.speaker)?pick.id:null;
+    });
   }
   function renderTakes() {
     const rowsById = new Map(scene.rows.map(r=>[r.id,r]));
@@ -55,10 +78,15 @@
       const region=article.querySelector('.script-takes');
       if (region.dataset.markup!==html) { region.innerHTML=html; region.dataset.markup=html; }
     }
+    const ready=fillChoices().filter(Boolean).length;
+    $('script-fill').hidden=!jobs.some(j=>j.status==='complete');
+    $('script-fill').disabled=ready!==scene.rows.length;
+    $('script-fill').title=ready===scene.rows.length?'从当前播放头按剧本顺序排列，每个角色一条轨道':'还需完成 '+(scene.rows.length-ready)+' 句当前版本';
     $('script-stop').hidden=!jobs.some(j=>['queued','running'].includes(j.status));
   }
   function loadScene(value) {
     stopSound(); scene=value; dirty=false; filter=''; choices.clear(); jobs=[];
+    $('script-actions').hidden=!scene;
     $('script-input').hidden=!!scene; $('script-review').hidden=!scene;
     if (!scene) { message('分析后可逐句核对，再生成声音。'); return; }
     selected=new Set(scene.rows.map(r=>r.id)); voiceMap=new Map(scene.voices.map(v=>[v.speaker,v.voiceId]));
@@ -112,7 +140,13 @@
   });
   $('script-filter').onchange=()=>{filter=$('script-filter').value;renderRows();};
   $('script-all').onchange=()=>{for(const r of visible())$('script-all').checked?selected.add(r.id):selected.delete(r.id);renderRows();};
-  $('script-roles').oninput=e=>{voiceMap.set(e.target.dataset.speaker,e.target.value.trim());dirty=true;};
+  $('script-roles').onchange=e=>{
+    const name=e.target.dataset.voiceFor;if(!name)return;
+    const input=e.target.closest('.field').querySelector('input');
+    const custom=e.target.value==='custom';input.hidden=!custom;input.value=custom?'':e.target.value;
+    voiceMap.set(name,input.value);dirty=true;if(custom)input.focus();renderTakes();
+  };
+  $('script-roles').oninput=e=>{if(!e.target.dataset.speaker)return;voiceMap.set(e.target.dataset.speaker,e.target.value.trim());dirty=true;renderTakes();};
   $('script-lines').oninput=e=>{const article=e.target.closest('article');if(!article)return;
     const row=scene.rows.find(r=>r.id===article.dataset.id);
     if(e.target.dataset.field){row[e.target.dataset.field]=e.target.value;dirty=true;}
@@ -132,9 +166,16 @@
     if(target.hasAttribute('data-new'))await generate('new',target.closest('article').dataset.id);
   })();};
   $('script-add').onclick=()=>{const row={id:crypto.randomUUID(),temporary:true,speaker:filter||'待定',text:'',direction:''};scene.rows.push(row);dirty=true;selected.add(row.id);renderRoles();renderRows();$('script-lines').lastElementChild.querySelector('textarea').focus();};
-  $('script-voices').onclick=guard(async()=>{voices=await request('voices',{provider:'eleven'});$('script-voice-list').innerHTML=voices.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.name)+'</option>').join('');message('已读取 '+voices.length+' 个音色');});
+  $('script-voices').onclick=guard(async()=>{const loaded=await request('voices',{provider:'eleven'});voices=[...new Map([...voices,...loaded].map(v=>[v.id,v])).values()];renderRoles();message('已读取 '+loaded.length+' 个音色');});
   $('script-save').onclick=guard(async()=>{await save();message('本场修改已保存');});
   $('script-one').onclick=guard(()=>generate('one'));$('script-generate').onclick=guard(()=>generate('batch'));
+  $('script-fill').onclick=guard(async()=>{
+    await save();await refreshJobs();
+    const ids=fillChoices();if(ids.some(id=>!id))throw Error('请先完成全场当前版本的配音');
+    message('正在按角色回填…');
+    const r=await request('scriptFill',{id:scene.id,revision:scene.revision,jobIds:ids});
+    message(r.timeline+' · '+r.roles+' 条角色轨 · 新增 '+r.added+' 句'+(r.existing?'，已有 '+r.existing+' 句':''));
+  });
   $('script-stop').onclick=guard(async()=>{await request('scriptStop',{id:scene.id});await refreshJobs();message('已停止本场生成');});
   const close=guard(async()=>{
     try { await save(); }

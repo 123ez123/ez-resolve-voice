@@ -69,6 +69,7 @@ if(primary)app.whenReady().then(async()=>{
     scriptOpen:p=>engine.scripts.get(p.id),
     scriptAnalyze:p=>engine.scripts.analyze(p),
     scriptSave:p=>engine.scripts.save(p),
+    scriptFill:p=>engine.scripts.fill(p),
     scriptGenerate:p=>engine.generateScript(p),
     scriptJobs:p=>engine.store.data.jobs.filter(j=>j.sessionId===p.id&&j.params.kind==='script').map(({id,rowId,status,error,submissionPending,revision,params})=>({id,rowId,status,error,submissionPending,revision,voiceId:params.voiceId})),
     manageLibrary:p=>engine.manageLibrary(p),

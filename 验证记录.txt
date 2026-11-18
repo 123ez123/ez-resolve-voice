@@ -150,3 +150,5 @@ EZ Voice 0.2.0 验证记录 · 2026-11-17
 项目 artifacts/install-mac-report.txt
 
 0.7.1 · ElevenLabs 连接探测与设置反馈，分层验证及限制见仓库 docs/iterations/Cinema-012.md。
+
+0.8.0 · 自写双人场景的真实 DeepSeek / Eleven v4 生成、24 fps 达芬奇分轨分色及重复回填，详见仓库 docs/iterations/Cinema-013.md。
