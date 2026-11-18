@@ -1,0 +1,29 @@
+// 专用双轨时间线验收；真实密钥只在本机解密，不打印。任务落盘后重跑只复用已有结果。
+const {app,safeStorage}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {Engine}=require('../lib/engine.cjs'),{Vault}=require('../lib/store.cjs'),{Media}=require('../lib/media.cjs'),{LuaClient}=require('../lib/lua-client.cjs'),{ResolveBridge}=require('../lib/resolve.cjs');
+const root=path.resolve(__dirname,'..'),out=path.join(root,'artifacts/cinema-008'),phase=process.argv.includes('--fill')?'fill':'generate';let client,vault;
+const reportFile=path.join(out,phase+'.json'),report={phase,steps:[],humanListening:'未执行'};function record(name,data){report.steps.push({name,...data});fs.writeFileSync(reportFile,JSON.stringify(report,null,2));console.log(JSON.stringify({name,...data}));}
+app.setName('EZ Voice');app.setPath('userData',path.join(app.getPath('appData'),'EZ Voice','validation-browser'));
+app.whenReady().then(async()=>{
+ const user=path.join(app.getPath('appData'),'EZ Voice');vault=new Vault(user,safeStorage);client=new LuaClient(path.join(user,'ipc/native-cinema-008'));const media=new Media(path.join(root,'runtime/ffmpeg'),path.join(root,'runtime/ffprobe'));
+ const dir=path.join(user,'validation/cinema-008'),bridge=new ResolveBridge(client.root,dir,media.ffmpeg),e=new Engine({dir,vault,bridge,media});const ctx=await e.context();assert.equal(ctx.project,'声音测试');assert.equal(ctx.timeline,'EZ Voice Cinema 008 多轨移动验收');const {timeline}=await bridge.context();
+ if(phase==='generate'){
+  const restore=new ResolveBridge(client.root,user,media.ffmpeg),original=new Engine({dir:user,vault,bridge:restore,media}),recovery=JSON.parse(fs.readFileSync(path.join(out,'recovered-export.json'))),s0=original.session(recovery.sessionId);const count=fs.readdirSync(path.join(user,'exports')).length;
+  if(s0.clips[0].status!=='ready'){await original.analyze({sessionId:s0.id});await original.background;assert.equal(s0.clips[0].status,'ready',s0.clips[0].error);}
+  assert.equal(fs.readdirSync(path.join(user,'exports')).length,count);assert.equal(s0.clips[0].sourceFile,recovery.path);record('用户失败批次恢复',{reusedExport:true,newExportDirectories:0,rows:s0.rows.length});
+  const clips=await bridge.scan({type:'audio'});const frame=clips[0].start+10,fps=Math.round(clips[0].fps.n/clips[0].fps.d);const h=Math.floor(frame/fps/3600),m=Math.floor(frame/fps/60)%60,sec=Math.floor(frame/fps)%60,f=frame%fps;await bridge.restorePlayhead(timeline,[h,m,sec,f].map(x=>String(x).padStart(2,'0')).join(':'));
+  const head=await timeline.GetCurrentTimecode(),atHead=await e.scan({mode:'playhead'});assert.equal(atHead.clips.length,2);assert.deepEqual(atHead.clips.map(c=>c.binding.trackIndex).sort(),[1,2]);const one=await e.scan({mode:'playhead',trackIndex:2});assert.equal(one.clips.length,1);
+  let s=e.store.data.sessions.find(s=>s.name==='Cinema008 · 双轨批量');if(!s){s=await e.scan({mode:'track',color:'Blue'});s.name='Cinema008 · 双轨批量';e.changed();}assert.equal(s.clips.length,2);record('双轨同时读取与筛选',{playhead:2,singleTrack:1,blueAcrossTracks:2});
+  await e.analyze({sessionId:s.id});await e.background;assert.ok(s.clips.every(c=>c.status==='ready'),s.clips.map(c=>c.error).join(';'));assert.ok(s.rows.length>=2);assert.equal(await timeline.GetCurrentTimecode(),head);const exports=fs.readdirSync(path.join(dir,'exports')).length;await e.analyze({sessionId:s.id});await e.background;assert.equal(fs.readdirSync(path.join(dir,'exports')).length,exports);record('双轨隔离导出识别与缓存',{rows:s.rows.length,exports,headRestored:true,repeatedAnalysisNoExport:true});
+  const rows=s.clips.map(c=>s.rows.find(r=>r.clipId===c.id));const options={provider:'volc',model:'seed-tts-2.0',voiceMode:'preset',voiceId:'zh_female_vv_uranus_bigtts',speed:1};let jobs=rows.map(r=>e.store.data.jobs.find(j=>j.rowId===r.id));
+  if(jobs.every(j=>!j)){jobs=e.generate({sessionId:s.id,rowIds:rows.map(r=>r.id),options});assert.deepEqual(e.generate({sessionId:s.id,rowIds:rows.map(r=>r.id),options}).map(j=>j.id),jobs.map(j=>j.id));}else assert.ok(jobs.every(j=>j?.status==='complete'),'上轮任务未完成，请先核对，不自动再次付费');
+  while(e.running)await new Promise(r=>setTimeout(r,1000));assert.ok(jobs.every(j=>j.status==='complete'),jobs.map(j=>j.error).join(';'));for(const j of jobs)assert.ok((await media.probe(j.file)).duration>0);record('双轨真实火山批量配音',{count:jobs.length,jobs:jobs.map(j=>({id:j.id,frames:j.frames,sourceTrack:j.binding.trackIndex})),duplicateSubmissionPrevented:true});
+  e.changed();report.sessionId=s.id;report.jobIds=jobs.map(j=>j.id);report.timelineId=ctx.timelineId;report.sourceBindings=s.clips.map(c=>c.binding);report.readyForMove=true;
+ }else{
+  const previous=JSON.parse(fs.readFileSync(path.join(out,'generate.json'))),jobs=previous.jobIds.map(id=>e.store.data.jobs.find(j=>j.id===id));assert.equal(jobs.length,2);
+  const result=await e.fill({jobIds:jobs.map(j=>j.id),fit:false});assert.ok(result.every(x=>x.ok),JSON.stringify(result));assert.ok(jobs[0].originalBinding);assert.notEqual(jobs[0].binding.start,jobs[0].originalBinding.start);
+  for(const j of jobs){const items=await timeline.GetItemListInTrack('audio',j.fill.trackIndex);let item;for(const x of items)if(await x.GetUniqueId()===j.fill.nodeId)item=x;assert.ok(item);assert.equal(await item.GetStart(),j.binding.start+j.offset);assert.equal(await item.GetEnd()-await item.GetStart(),j.frames);}
+  const again=await e.fill({jobIds:jobs.map(j=>j.id),fit:false});assert.ok(again.every(x=>x.ok));assert.ok(jobs.every(j=>j.fill.duplicate));record('移动原片段后自动跟随回填',{count:2,newStart:jobs[0].binding.start,oldStart:jobs[0].originalBinding.start,duplicateFillPrevented:true});
+ }
+ report.ok=true;
+}).catch(err=>{report.ok=false;report.error=vault?vault.redact(err.message):err.message;console.error(report.error);}).finally(()=>{fs.writeFileSync(reportFile,JSON.stringify(report,null,2));client?.close();app.exit(report.ok?0:1);});

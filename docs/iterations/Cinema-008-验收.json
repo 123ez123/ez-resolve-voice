@@ -1,0 +1,54 @@
+{
+  "version": "0.6.3",
+  "date": "2026-11-18",
+  "baseline": "a101959",
+  "backendPassed": 99,
+  "uiPassed": 71,
+  "syntaxFiles": 71,
+  "recovery": {
+    "sentences": 6,
+    "newExports": 0,
+    "matchingKnownAudioSHA256": true
+  },
+  "multiTrack": {
+    "playheadTracks": 2,
+    "specificTrackClips": 1,
+    "blueClips": 2,
+    "transcribedClips": 2,
+    "repeatedAnalysisNewExports": 0
+  },
+  "realSynthesis": {
+    "provider": "volc",
+    "jobs": 2,
+    "frames": [
+      83,
+      49
+    ],
+    "transcriptMatches": 2,
+    "duplicateSubmitPrevented": true
+  },
+  "movedSourceFill": {
+    "oldFrame": 90000,
+    "newFrame": 90500,
+    "fromTrack": 1,
+    "toTrack": 2,
+    "sameClipId": true,
+    "filledResults": 2,
+    "duplicateFillPrevented": true
+  },
+  "humanListening": "未执行",
+  "windowsNative": "未验证",
+  "macPackageInstalled": true,
+  "installedBackup": "com.ez.voice-1795008225005",
+  "rollbackTag": "cinema-iteration-007",
+  "otherUserDataUnchanged": true,
+  "macNativeMenuLaunch": true,
+  "macRecoveredSessionVisible": 6,
+  "secretAudit": {
+    "configuredSecrets": 3,
+    "files": 205,
+    "matches": 0
+  },
+  "originalTimelineRestored": "EZ Voice 验收 25fps",
+  "originalPlayhead": "01:02:41:20"
+}
