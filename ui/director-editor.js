@@ -3,6 +3,7 @@
 function createDirector({rows,getRow,dirty,notify,navigate}){
   const S=PerformanceScore, selections=new Map(),tagChoices=new Map();
   let opened='';
+  const panels=new Map();
   const segmenter=new Intl.Segmenter('zh',{granularity:'word'});
   function record(row){return row.score||S.empty();}
   function locate(text,at,word){
@@ -11,7 +12,7 @@ function createDirector({rows,getRow,dirty,notify,navigate}){
   }
   function shell(row, handDirection){
     const s=record(row);
-    return '<details class="line-director" '+(opened===row.id?'open':'')+'><summary>调表演 <small>'+esc(row.score?S.names[s.family]+' · '+S.levels[s.level]:'选词加标记')+(row.scoreWarnings?.length?' · 待核对':'')+'</small></summary>'+handDirection+'<div class="director-controls"></div></details>';
+    return '<details class="line-director" '+(opened===row.id?'open':'')+'><summary>调情绪 <small>'+esc(row.score?S.names[s.family]+' · '+S.levels[s.level]:'选词加标记')+(row.scoreWarnings?.length?' · 待核对':'')+'</small></summary><div class="director-controls"></div>'+handDirection+'</details>';
   }
   function update(article){
     const row=getRow(article.dataset.id),details=article.querySelector('.line-director');
@@ -28,11 +29,37 @@ function createDirector({rows,getRow,dirty,notify,navigate}){
     const arc=own.map(r=>'<button data-jump="'+esc(r.id)+'" aria-current="'+(r.id===row.id?'step':'false')+'" title="'+esc(r.score?.state||r.text)+'">'+(rows().indexOf(r)+1)+' · '+esc(S.levels[r.score?.level??0])+'</button>').join('');
     const previewOpen=article.querySelector('.wire-preview')?.open;
     let sent;try{sent=S.delivery(row.text,s,row.cue,row.direction);}catch(error){sent=error.message;}
-    details.querySelector('.director-controls').innerHTML=(row.scoreWarnings?.length?'<div class="score-warning">'+row.scoreWarnings.map(esc).join('；')+' <button data-reviewed>已核对</button></div>':'')+'<div class="role-path" aria-label="同角色发言">'+arc+'</div><div class="score-notes">'+note(s.before,'此前')+note(s.trigger,'转折')+note(s.state,'此刻')+'</div>'+
-      '<label class="score-lock"><input type="checkbox" data-lock '+(row.scoreLocked?'checked':'')+'> 锁定本句演法</label><fieldset '+(row.scoreLocked?'disabled':'')+'>'+
-      '<div class="score-mood"><select aria-label="情绪方向" data-family>'+Object.entries(S.names).map(([k,v])=>'<option value="'+k+'" '+(s.family===k?'selected':'')+'>'+v+'</option>').join('')+'</select><label>表露程度 <output>'+S.levels[s.level]+'</output><input type="range" aria-label="表露程度" data-level '+(s.family==='neutral'?'disabled':'')+' min="0"  max="4" step="1" value="'+s.level+'"></label></div>'+
-      '<div class="score-words" aria-label="选择落词">'+words+'</div><div class="score-pick"><b>'+esc(selected?'在「'+selected.word+'」前':'选择词后添加')+'</b><select data-tag aria-label="词前演法"><option value="">关键词</option>'+Object.entries(S.tags).map(([key,label])=>'<option value="'+key+'" '+(tagChoices.get(row.id)===key?'selected':'')+'>'+label+'</option>').join('')+'</select><button data-insert '+(!selected?'disabled':'')+'>添加</button></div>'+
-      '<div class="score-marks">'+marks+'</div><button data-suggest type="button">另拟本句演法</button></fieldset><details class="wire-preview" '+(previewOpen?'open':'')+'><summary>查看英文标注</summary><p>'+esc(sent)+'</p></details>';
+    const region=details.querySelector('.director-controls');
+    const active=region.contains(document.activeElement)?document.activeElement:null;
+    const focusKey=active?.getAttributeNames().find(name=>name.startsWith('data-'));
+    const focusValue=focusKey?active.getAttribute(focusKey):null;
+    const expanded=panels.get(row.id)||new Set();
+    for(const panel of region.querySelectorAll('[data-panel]')){
+      if(panel.open)expanded.add(panel.dataset.panel);else expanded.delete(panel.dataset.panel);
+    }
+    panels.set(row.id,expanded);
+    const openPanel=name=>expanded.has(name)?' open':'';
+    const locked=row.scoreLocked?' disabled':'';
+    const warning=row.scoreWarnings?.length?'<div class="score-warning">'+row.scoreWarnings.map(esc).join('；')+' <button data-reviewed>已核对</button></div>':'';
+    // 直接检查待发文本，提示实际叠在第一个字前的指令。保留演员原有的词级设计，由用户决定取舍。
+    const prefix=sent.match(/^(?:\[[^\]]+\]\s*){2,}/)?.[0]||'';
+    const labels=Array.from(prefix.matchAll(/\[([^\]]+)\]/g),m=>S.tags[m[1]]||m[1]);
+    const stacked=labels.length?'<div class="opening-note">句首同时标了「'+esc(labels.join('」「'))+'」'+
+      (s.marks.some(m=>m.tag&&S.position(row.text,m.word,m.n)===0)?' <button data-show-marks type="button">查看词标记</button>':'')+'</div>':'';
+    const mood='<div class="score-mood"><label>情绪<select aria-label="情绪方向" data-family>'+Object.entries(S.names).map(([k,v])=>'<option value="'+k+'" '+(s.family===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><label>表露程度 <output>'+S.levels[s.level]+'</output><input type="range" aria-label="表露程度" data-level '+(s.family==='neutral'?'disabled':'')+' min="0"  max="4" step="1" value="'+s.level+'"></label></div>';
+    const wordEditor='<div class="score-words" aria-label="选择落词">'+words+'</div><div class="score-pick"><b>'+esc(selected?'在「'+selected.word+'」前':'选择词后添加')+'</b><select data-tag aria-label="词前演法"><option value="">关键词</option>'+Object.entries(S.tags).map(([key,label])=>'<option value="'+key+'" '+(tagChoices.get(row.id)===key?'selected':'')+'>'+label+'</option>').join('')+'</select><button data-insert '+(!selected?'disabled':'')+'>添加</button></div>'+
+      '<div class="score-marks">'+marks+'</div>';
+    region.innerHTML=warning+'<fieldset'+locked+'>'+mood+'</fieldset>'+stacked+
+      '<div class="director-actions"><button data-suggest type="button"'+locked+' title="用 DeepSeek 根据前后文另拟，采用前可预览">另拟本句演法</button>'+
+      '<label class="score-lock"><input type="checkbox" data-lock '+(row.scoreLocked?'checked':'')+'>锁定演法</label></div>'+
+      '<details class="score-panel" data-panel="words"'+openPanel('words')+'><summary>逐词表演 <small>'+s.marks.length+' 个标记</small></summary><fieldset'+locked+'>'+wordEditor+'</fieldset></details>'+
+      '<details class="score-panel" data-panel="arc"'+openPanel('arc')+'><summary>角色前后状态</summary><div class="role-path" aria-label="同角色发言">'+arc+'</div><div class="score-notes">'+note(s.before,'此前')+note(s.trigger,'转折')+note(s.state,'此刻')+'</div></details>'+
+      '<details class="wire-preview" '+(previewOpen?'open':'')+'><summary>查看英文标注</summary><p>'+esc(sent)+'</p></details>';
+    // 调节强度会重绘本句。把焦点交还原控件，方向键才能连续调节，展开的词面板也不跳回去。
+    if(focusKey){
+      const next=region.querySelector('['+focusKey+'="'+CSS.escape(focusValue)+'"]');
+      (next||region.querySelector('.score-panel>summary'))?.focus({preventScroll:true});
+    }
     article.querySelectorAll('[data-field="direction"],[data-field="cue"]').forEach(el=>el.disabled=!!row.scoreLocked);
   }
   function changed(article){dirty();update(article);}
@@ -56,7 +83,15 @@ function createDirector({rows,getRow,dirty,notify,navigate}){
     if(row.scoreLocked)return;
     if(el.hasAttribute('data-level')||el.hasAttribute('data-family')){
       row.score??=S.empty();
-      if(el.hasAttribute('data-level'))row.score.level=Number(el.value);else {row.score.family=el.value;if(el.value==='neutral')row.score.level=0;}
+      if(el.hasAttribute('data-level')){
+        row.score.level=Number(el.value);
+      }else{
+        // 从自然表演主动改情绪时，零档不会发出任何标签。给出可见的轻度起点，仍可手动拉回零档。
+        const fromNeutral=row.score.family==='neutral';
+        row.score.family=el.value;
+        if(el.value==='neutral')row.score.level=0;
+        else if(fromNeutral&&row.score.level===0)row.score.level=2;
+      }
       row.score.opening=S.families[row.score.family][row.score.level];
       row.cue='';article.querySelector('[data-field=cue]').value='';
       dirty();update(article);
@@ -66,6 +101,10 @@ function createDirector({rows,getRow,dirty,notify,navigate}){
     if(!el.closest('.director-controls'))return false;
     const row=getRow(article.dataset.id),sel=selections.get(row.id);
     if(el.dataset.jump){navigate(el.dataset.jump);return true;}
+    if(el.hasAttribute('data-show-marks')){
+      const panel=article.querySelector('[data-panel="words"]');panel.open=true;
+      panel.querySelector('summary').focus();return true;
+    }
     if(el.hasAttribute('data-reviewed')){row.scoreWarnings=[];row.scoreWarningsReviewed=true;changed(article);return true;}
     if(row.scoreLocked)return true;
     if(el.hasAttribute('data-word')){
@@ -87,6 +126,12 @@ function createDirector({rows,getRow,dirty,notify,navigate}){
     changed(article);return true;
   }
   function bind(container){
+    container.addEventListener('toggle',event=>{
+      const panel=event.target;if(!panel.matches('[data-panel]')||!panel.isConnected)return;
+      const id=panel.closest('article').dataset.id,expanded=panels.get(id)||new Set();
+      if(panel.open)expanded.add(panel.dataset.panel);else expanded.delete(panel.dataset.panel);
+      panels.set(id,expanded);
+    },true);
     container.addEventListener('select',e=>{
       const el=e.target;if(el.dataset.field!=='text')return;
       const article=el.closest('article'),word=el.value.slice(el.selectionStart,el.selectionEnd);
@@ -118,5 +163,5 @@ function createDirector({rows,getRow,dirty,notify,navigate}){
     }
     selections.delete(row.id);
   }
-  return {shell,bind,mount,click,editText,update,reset(){opened='';selections.clear();tagChoices.clear();}};
+  return {shell,bind,mount,click,editText,update,reset(){opened='';selections.clear();tagChoices.clear();panels.clear();}};
 }

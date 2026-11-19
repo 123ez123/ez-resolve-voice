@@ -21,9 +21,9 @@ const PerformanceScore = (() => {
   }
   function checkWire(text){
     // 导演笔记可能是中文，台词也是中文。只检查括号指令，绝不翻译对白。
-    if(/[［］]/u.test(text))throw Error('台词含全角表演括号，请在「调表演」选择标签');
+    if(/[［］]/u.test(text))throw Error('台词含全角表演括号，请在「调情绪」选择标签');
     const stripped=text.replace(/\[([^\[\]]*)\]/g,(_,tag)=>{
-      if(!Object.hasOwn(tags,tag))throw Error('台词中含未识别的表演标签，请在「调表演」选择标签，或把指导写进手写演法');
+      if(!Object.hasOwn(tags,tag))throw Error('台词中含未识别的表演标签，请在「调情绪」选择标签，或把指导写进手写演法');
       return '';
     });
     if(/[\[\]]/.test(stripped))throw Error('台词中的表演标签括号不完整');
@@ -53,7 +53,7 @@ const PerformanceScore = (() => {
     for(const m of raw.marks){
       if(!m||typeof m.word!=='string'||m.word.length>64||typeof m.tag!=='string'||(m.tag!==''&&!Object.hasOwn(tags,m.tag)))throw Error('表演标记无效，请重新选择');
       const n=m.n??1,at=position(text,m.word,n);
-      if(at<0)throw Error('台词中找不到标记「'+m.word+'」，请在调表演中移动或移除它');
+      if(at<0)throw Error('台词中找不到标记「'+m.word+'」，请在调情绪中移动或移除它');
       const key=JSON.stringify([at,m.word,m.tag]);
       if(!unique.has(key)){unique.add(key);out.marks.push({word:m.word,n,tag:m.tag});}
     }
@@ -66,7 +66,7 @@ const PerformanceScore = (() => {
     // 新分析由导演明确选起句或自然承接。旧草稿沿用原强度设置，手动拖动时才改起句。
     if(direction&&direction!==s.appliedNote){
       const chosen=canonical(direction.trim());
-      if(!chosen)throw Error('请在「调表演」点击「另拟本句演法」，把手写指导转为英文标签后采用');
+      if(!chosen)throw Error('请在「调情绪」点击「另拟本句演法」，把手写指导转为英文标签后采用');
       if(cue&&canonical(cue)!==chosen)throw Error('句首选了两种演法，请在演法菜单选「按指导」或清空手写指导');
       add(0,chosen);
     }else add(0,cue?(canonical(cue)||cue):(s.opening??families[s.family][s.level]));

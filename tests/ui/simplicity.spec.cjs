@@ -4,7 +4,7 @@ test('首屏只显示主要导入，筛选按需展开',async({page})=>{
  await page.locator('#source-more summary').focus();await page.keyboard.press('Enter');await expect(page.locator('#color-filter')).toBeVisible();await page.locator('#color-filter').selectOption('Blue');await page.locator('#scan').click();await expect(page.locator('#clips')).toContainText('Blue');
 });
 test('默认界面聚焦台词，折叠设置保存状态且不触发付费',async({page})=>{
- await setup(page);await expect(page.locator('#provider')).toBeHidden();await expect(page.locator('#apply-voice')).toBeHidden();await expect(page.locator('[data-record="r"]')).toBeHidden();await expect(page.locator('#emotion')).toBeVisible();
+ await setup(page);await expect(page.locator('#provider')).toBeHidden();await expect(page.locator('#apply-voice')).toBeHidden();await expect(page.locator('[data-record="r"]')).toBeVisible();await expect(page.locator('#emotion')).toBeVisible();
  await page.locator('#voice-more summary').click();await expect(page.locator('#provider')).toBeVisible();await expect(page.locator('#model')).toBeVisible();await page.locator('#voice-more summary').click();
  await page.locator('.batch-more summary').click();await expect(page.locator('#apply-voice')).toBeVisible();await page.locator('.batch-more summary').click();
  await page.locator('[data-row="r"] .row-override summary').click();await expect(page.locator('[data-record="r"]')).toBeVisible();await expect(page.locator('[data-file="j2"]')).toBeVisible();await page.evaluate(()=>emitState());await expect(page.locator('[data-record="r"]')).toBeVisible();
