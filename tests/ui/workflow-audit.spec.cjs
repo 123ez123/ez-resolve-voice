@@ -95,7 +95,7 @@ test('剧本保存、读取音色失败、停止后重新生成、新剧本均�
   });
   await press(page,'#script-open');await page.locator('#script-scenes').selectOption('film');
   await press(page,'#script-voices');await expect(page.locator('#script-status')).toContainText('超时');
-  await page.locator('[data-field="direction"]').fill('压低声音');await press(page,'#script-save');await expect(page.locator('#script-status')).toContainText('已保存');
+  await page.locator('.line-director > summary').first().click();await page.locator('[data-field="direction"]').fill('压低声音');await press(page,'#script-save');await expect(page.locator('#script-status')).toContainText('已保存');
   await press(page,'#script-one');await press(page,'#script-stop');await expect(page.locator('#script-status')).toContainText('已停止');
   await press(page,'#script-one');await press(page,'#script-new');await expect(page.locator('#script-source')).toBeFocused();
   await page.locator('#script-scenes').selectOption('film');await expect(page.locator('[data-field="direction"]')).toHaveValue('压低声音');
@@ -136,5 +136,5 @@ test('片段内分析、剧本试听和另存新版本触发对应操作',async(
   });
   await press(page,'[data-analyze]');expect(await page.evaluate(()=>analyzed)).toBe('s');
   await press(page,'#script-open');await page.locator('#script-scenes').selectOption('s1');
-  await press(page,'[data-play="j2"]');await press(page,'[data-new]');expect((await page.evaluate(()=>newTake)).force).toBe(true);
+  await press(page,'[data-play="j2"]');await press(page,'.take-more > summary');await press(page,'[data-new]');expect((await page.evaluate(()=>newTake)).force).toBe(true);
 });

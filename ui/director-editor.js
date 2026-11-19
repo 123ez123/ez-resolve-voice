@@ -9,9 +9,9 @@ function createDirector({rows,getRow,dirty,notify,navigate}){
     let n=1;while(n<=text.length){const p=S.position(text,word,n);if(p===at)return {word,n};if(p<0||p>at)break;n++;}
     return null;
   }
-  function shell(row){
+  function shell(row, handDirection){
     const s=record(row);
-    return '<details class="line-director" '+(opened===row.id?'open':'')+'><summary>调表演 <small>'+esc(row.score?S.names[s.family]+' · '+S.levels[s.level]:'选词加标记')+(row.scoreWarnings?.length?' · 待核对':'')+'</small></summary><div class="director-controls"></div></details>';
+    return '<details class="line-director" '+(opened===row.id?'open':'')+'><summary>调表演 <small>'+esc(row.score?S.names[s.family]+' · '+S.levels[s.level]:'选词加标记')+(row.scoreWarnings?.length?' · 待核对':'')+'</small></summary>'+handDirection+'<div class="director-controls"></div></details>';
   }
   function update(article){
     const row=getRow(article.dataset.id),details=article.querySelector('.line-director');

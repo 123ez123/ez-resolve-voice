@@ -179,3 +179,99 @@ body.is-script #workspace-toggle{display:inline-flex}
 .external-voices{justify-self:start;min-height:30px;padding:4px 9px;border:1px solid var(--accent);border-radius:6px;color:var(--accent);background:transparent}
 .external-voices:hover,.external-voices:focus-visible{color:var(--bg);background:var(--accent)}
 .enter-voice{justify-self:start;text-align:left}
+
+/* 对白工作台：模式、场次、对白和交付使用同一条对齐线。时间线模式也共用顶部导航。 */
+:root {
+  --border:#373b3b; --muted:#abb0ad; --accent:#b6f35a; --accent-text:#c6e6a7;
+  --save:#f2b568; --panel:#202323; --surface:#171a1a; --text:#edf0ec;
+  color:var(--text); background:var(--surface);
+}
+body .topbar {background:#1b1e1d;border-color:#373b38}
+.top-actions button {background:transparent;color:#c3c8c3;border-color:transparent}
+.top-actions button:hover {color:#fff;background:#303432}
+.mode-strip {flex:none;display:flex;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--border);background:#202322}
+.mode-strip .workflows {flex:0 0 auto;gap:4px;padding:0 16px;border:0;background:transparent}
+.workflows button {flex:none;gap:8px;max-width:none;border:0;border-radius:0;min-height:48px;padding:0 16px;background:transparent;color:#b5bbb6}
+.workflows button strong {font-size:15px}.workflows button small {display:none}
+.workflows .workflow-icon,.workflows button[aria-pressed="true"] .workflow-icon {width:20px;height:24px;background:transparent;color:inherit}
+.workflows button[aria-pressed="true"] {border:0;color:var(--text);background:#2a2e29;box-shadow:inset 0 -3px var(--accent)}
+.workflows button[aria-pressed="true"] .workflow-icon {color:var(--accent)}
+.workflows button:hover,.workflows button:focus-visible {background:#30352f}
+.mode-strip .context-band {flex:1 1 260px;justify-content:flex-end;min-width:0;border:0;padding-inline:16px;color:var(--muted)}
+.context-band #project-name,.context-band #timeline-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:24ch}
+.mode-strip .context-band code {margin-left:8px;white-space:nowrap}
+#script-dialog[open] {background:var(--surface)}
+#script-dialog .script-body {gap:10px;padding:10px 18px 0}
+.scene-navigation {align-items:center;gap:8px;padding-bottom:9px;border-bottom:1px solid var(--border)}
+.scene-navigation .scene-choice {flex:0 1 auto;min-width:0;display:flex;flex-direction:row;align-items:center;gap:9px}
+.scene-choice span {flex:none}.scene-choice select {max-width:36ch}
+#cast-toggle {margin-left:auto;white-space:nowrap}
+.scene-navigation button,.scene-navigation select,.script-line-tools select {background:#242726;border-color:#424744}
+#script-review {gap:14px}
+.script-cast {padding-right:10px}
+.screenplay .script-cast>details {background:#1d201f;padding:9px 10px;border:0;border-bottom:1px solid var(--border);border-radius:0}
+.script-cast summary small {color:var(--muted);font-weight:400;margin-left:4px}
+.script-cast #script-roles {gap:0;margin:6px 0}
+#script-roles>.field {display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:start;padding:7px 0;border-bottom:1px solid #2f3331}
+#script-roles>.field>label,#script-roles>.field>input {grid-column:1/-1}
+#script-roles select {min-height:30px;padding:3px 6px}
+#script-roles .enter-voice {padding:1px 0;color:var(--muted);min-height:22px;font-size:11px}
+#script-roles .role-tuning {min-width:0;padding:2px 0}#script-roles .role-tuning[open] {grid-column:1/-1}
+.script-cast .voice-library-actions {gap:4px 8px}
+.screenplay select,.screenplay input:not([type=checkbox]),.screenplay textarea {background:#212524;border-color:#393e3b}
+.script-line-tools {align-items:center;gap:12px;min-height:40px;padding:3px 2px 7px;background:var(--surface);border-bottom:1px solid #454a46}
+.script-line-tools h3 {margin:0;font-size:16px;letter-spacing:.03em}
+.script-line-tools>.field {flex:0 1 150px;margin:0}
+.script-line-tools>label:last-child {margin-left:auto;padding:0;color:var(--muted)}
+.screenplay .script-line {padding:9px 5px 9px 6px;border-bottom:1px solid #343936;border-radius:0;gap:3px 10px}
+.script-line:focus-within,.script-line:has(.line-director[open]) {background:#212622;box-shadow:inset 2px 0 #849e71}
+.screenplay .script-line textarea[data-field=text] {field-sizing:content;min-height:28px;max-height:12em;padding:2px 4px;border:1px solid transparent;background:transparent;resize:none;font-size:15px;line-height:1.52;color:#f2f2ee}
+.screenplay .script-line textarea[data-field=text]:hover,.screenplay .script-line textarea[data-field=text]:focus-visible {border-color:#545c54;background:#232824}
+.script-speaker {gap:3px;align-items:center}.script-speaker .script-number {color:#a1aba2;font-size:11px}
+.script-speaker input[data-field=speaker] {padding:3px 2px;background:transparent;border-color:transparent;color:#e2e6df}
+.screenplay .line-director {align-self:center}
+.line-director>summary,.take-more>summary {padding:3px 5px;min-height:26px;color:#c5d0bf}
+.line-director>summary small {margin-left:3px;font-size:11px}
+.line-director[open] {min-width:0}
+.line-director[open]>.script-direction {margin:6px 0;flex-wrap:wrap}
+.line-director[open]>.script-direction input {min-width:100px}
+.screenplay .script-takes {gap:4px;align-items:center}
+.script-takes button,.script-takes select,.script-takes .take-more>summary {min-height:26px;padding:2px 7px;background:transparent;border:1px solid transparent;color:#bac3bc;border-radius:4px;font-size:12px}
+.script-takes [data-play],.script-takes [data-first] {border-color:#576451;color:#def1d1}
+.script-takes button:hover,.script-takes summary:hover {background:#323931;color:#fff}
+.script-takes small {color:var(--save);overflow-wrap:anywhere}
+.screenplay .take-more {border:0;padding:0}.take-more>div {display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+.screenplay .take-more[open] {background:#292e29}
+.screenplay>.script-actions {align-items:center;padding:9px 18px;justify-content:flex-end;background:#222523}
+#script-ready {margin-right:auto;color:#d9dfd7;font-variant-numeric:tabular-nums}
+#script-dialog .modal-footer {padding:5px 18px;min-height:26px;background:#1b1e1c}
+#script-dialog .modal-footer>span {font-size:11px;color:#bdc4bc}
+#script-actions #script-save {background:transparent;border-color:#745b3c;color:var(--save)}
+#script-actions :is(#script-one,#script-fill,#script-generate):not(:disabled),.action-buttons :is(#generate,#fill):not(:disabled) {background:#2c302d;border-color:#535a53;color:#e2e7e0}
+#script-actions button.stage-primary:not(:disabled),.action-buttons button.stage-primary:not(:disabled) {background:var(--accent)!important;border-color:var(--accent)!important;color:#19220e!important;font-weight:700}
+@media(min-width:760px) {
+  #script-review {grid-template-columns:clamp(205px,22%,276px) minmax(0,1fr)}
+  #script-review.cast-closed {grid-template-columns:minmax(0,1fr)}
+  .script-dialogue .script-line {grid-template-columns:116px auto minmax(0,1fr);align-items:start}
+  .script-line .script-speaker {grid-column:1;grid-row:1}
+  .script-line textarea[data-field=text] {grid-column:2/-1;grid-row:1}
+  .script-line .line-director {grid-column:2;grid-row:2;max-width:100%}
+  .script-line .script-takes {grid-column:3;grid-row:2;justify-content:flex-end;min-width:0}
+  .script-line .line-director[open] {grid-column:2/-1}
+  .script-line:has(.line-director[open]) .script-takes {grid-column:2/-1;grid-row:auto}
+  .script-line:has([data-discard]) [data-discard] {grid-column:2/-1;grid-row:auto;justify-self:start}
+  .script-line .script-takes small {margin:0}
+}
+@media(max-width:759px) {
+  .mode-strip .workflows {width:100%;padding:0 8px}.workflows button {flex:1;justify-content:center;padding:0 6px}
+  .mode-strip .context-band {justify-content:flex-start;flex-basis:100%;height:auto;padding:3px 12px}
+  .mode-strip .context-band code {margin-left:auto}
+  #script-dialog .script-body {padding:8px 10px 0}
+  .scene-navigation {gap:4px;flex-wrap:wrap}.scene-navigation .scene-choice {flex:1 1 100px}
+  .scene-navigation button {padding:5px 7px}
+  .script-cast {padding:0}.screenplay .script-line {grid-template-columns:minmax(0,1fr) auto}
+  .script-line textarea[data-field=text],.script-line .script-takes,.script-line [data-discard] {grid-column:1/-1}
+  .script-line .line-director {grid-column:2;grid-row:1}.script-line .line-director[open] {grid-column:1/-1;grid-row:auto}
+  .script-line-tools {gap:8px}.script-line-tools>.field {flex:0 1 126px}
+  #script-ready {flex:1 1 auto}.screenplay>.script-actions {padding:6px 10px;gap:4px}
+}

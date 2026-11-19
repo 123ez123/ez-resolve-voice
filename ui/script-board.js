@@ -5,6 +5,12 @@
   let selected = new Set(), filter = '', choices = new Map(), voiceMap = new Map();
   let playing = null, playbackId=0, sequence=[], contextRow=null, gapTimer;
   const roleSettings=new Map();
+  function showCast(open){
+    $('cast-panel').hidden=!open;
+    $('cast-toggle').setAttribute('aria-expanded',String(open));
+    $('script-review').classList.toggle('cast-closed',!open);
+  }
+  $('cast-toggle').onclick=()=>showCast($('cast-panel').hidden);
   const sound = new Audio();
   const message = value => { $('script-status').textContent = value; };
   function stopSound(){playbackId++;clearTimeout(gapTimer);sound.pause();sequence=[];playing=null;contextRow=null;}
@@ -80,9 +86,9 @@
       const review=await request('scriptAudit',{id});
       if(scene?.id===id && review && Array.isArray(review.findings)){
         scene.review=review;
-        if(review.findings.length)$('script-proof').open=true;
+        if(review.findings.length){showCast(true);$('script-proof').open=true;}
       }
-    } catch(error){auditErrors.set(id,error.message);if(scene?.id===id)$('script-proof').open=true;}
+    } catch(error){auditErrors.set(id,error.message);if(scene?.id===id){showCast(true);$('script-proof').open=true;}}
     finally{pendingReviews.delete(id);if(scene?.id===id)renderReview();}
   }
   $('script-audit').onclick=guard(async()=>{await save();void auditScene(scene.id);});
@@ -113,9 +119,9 @@
       return '<article class="script-line" data-id="'+id+'"><div class="script-speaker">'+
         '<input type="checkbox" aria-label="选中本句" data-pick '+(selected.has(row.id)?'checked':'')+'>'+
         '<span class="script-number">'+String(scene.rows.indexOf(row)+1).padStart(2,'0')+'</span><input data-field="speaker" aria-label="角色" maxlength="64" value="'+esc(row.speaker)+'"></div>'+
-        '<textarea data-field="text" aria-label="台词" maxlength="4000" rows="2">'+esc(row.text)+'</textarea>'+
-        director.shell(row)+'<div class="script-direction"><span>手写演法</span><input aria-label="情绪与表演" data-field="direction" maxlength="240" placeholder="写中文指导，可在调表演中另拟" value="'+esc(row.direction)+'">'+
-        '<select data-field="cue" aria-label="演法标签" title="选择送给 ElevenLabs 的演法标签"><option value="">按指导</option>'+Object.entries(cues).map(([key,label])=>'<option value="'+key+'" '+(row.cue===key?'selected':'')+'>'+label+'</option>').join('')+'</select></div>'+
+        '<textarea data-field="text" aria-label="台词" maxlength="4000" rows="1">'+esc(row.text)+'</textarea>'+
+        director.shell(row,'<div class="script-direction"><span>手写演法</span><input aria-label="情绪与表演" data-field="direction" maxlength="240" placeholder="写中文指导，可在调表演中另拟" value="'+esc(row.direction)+'">'+
+        '<select data-field="cue" aria-label="演法标签" title="选择送给 ElevenLabs 的演法标签"><option value="">按指导</option>'+Object.entries(cues).map(([key,label])=>'<option value="'+key+'" '+(row.cue===key?'selected':'')+'>'+label+'</option>').join('')+'</select></div>')+
         (row.temporary?'<button data-discard>移除补句</button>':'')+'<div class="script-takes"></div></article>';
     }).join('');
     $('script-all').checked = visible().length>0 && visible().every(r=>selected.has(r.id));
@@ -140,27 +146,46 @@
       const oldTake=j=>savedLines.get(row.id)?.take!==takeFields(row)||j.revision!==row?.revision||j.voiceId!==voiceMap.get(row?.speaker);
       const key = choices.get(article.dataset.id);
       const pick = takes.find(j=>j.id===key) || takes[0];
-      let html = latest ? '<small>'+esc(({queued:'排队中',running:'生成中',failed:'失败',cancelled:'已停止',interrupted:'中断',complete:'生成完成'})[latest.status] || '')+' '+esc(latest.error||'')+'</small>' : '';
+      let html = latest && latest.status!=='complete' ? '<small>'+esc(({queued:'排队中',running:latest.stage||'生成中',failed:'失败',cancelled:'已停止',interrupted:'中断',complete:''})[latest.status] || '')+' '+esc(latest.error||'')+'</small>' : '';
       if (pick) {
         html += '<select aria-label="试听版本" data-take>'+takes.map((j,i)=>'<option value="'+esc(j.id)+'" '+(j===pick?'selected':'')+'>版本 '+(takes.length-i)+(oldTake(j)?' · 旧设置':'')+'</option>').join('')+'</select>'+
-          '<button data-play="'+esc(pick.id)+'">'+(playing===pick.id?'停止试听':'试听')+'</button><button data-file="'+esc(pick.id)+'">文件位置</button><button data-new>再配一版</button><button data-context>'+(contextRow===row.id?'停止连听':'听前后文')+'</button><button data-notes="'+esc(pick.id)+'">版本演法</button>';
+          '<button data-play="'+esc(pick.id)+'">'+(playing===pick.id?'停止试听':'试听')+'</button><button data-context>'+(contextRow===row.id?'停止连听':'听前后文')+'</button><details class="take-more"><summary aria-label="更多录音操作">更多</summary><div><button data-new>再配一版</button><button data-notes="'+esc(pick.id)+'">版本演法</button><button data-file="'+esc(pick.id)+'">文件位置</button></div></details>';
       }
       if(!pick && !['queued','running'].includes(latest?.status))html+='<button data-first>试配本句</button>';
       const region=article.querySelector('.script-takes');
-      if (region.dataset.markup!==html) { region.innerHTML=html; region.dataset.markup=html; }
+      if (region.dataset.markup!==html) {
+        // 轮询与试听状态会刷新录音工具，保留用户已经展开的版本菜单。
+        const wasOpen=region.querySelector('.take-more')?.open;
+        region.innerHTML=html;region.dataset.markup=html;
+        if(wasOpen&&region.querySelector('.take-more'))region.querySelector('.take-more').open=true;
+      }
     }
     const ready=fillChoices().filter(Boolean).length;
+    const picked=visible().filter(row=>selected.has(row.id)).length;
+    const allReady=ready>0&&ready===scene.rows.length;
+    const running=jobs.some(j=>['queued','running'].includes(j.status));
+    $('script-ready').textContent='已配 '+ready+' / '+scene.rows.length+' 句';
+    $('script-generate').textContent=picked?'生成所选 '+picked+' 句':'生成所选';
+    $('script-generate').disabled=!picked;
+    $('script-one').disabled=!picked;
+    // 整场回填含筛选范围外的角色。只有所有当前版本就绪才突出回填。
+    const main=allReady?'script-fill':ready?'script-generate':'script-one';
     $('script-fill').hidden=!jobs.some(j=>j.status==='complete');
-    $('script-fill').disabled=ready!==scene.rows.length;
+    $('script-fill').disabled=!allReady;
+    for(const id of ['script-fill','script-generate','script-one']){
+      const button=$(id);
+      button.classList.toggle('stage-primary',id===main&&!running&&!button.disabled&&!button.hidden);
+    }
     $('script-fill').title=ready===scene.rows.length?'从当前播放头按剧本顺序排列，每个角色一条轨道':'还需完成 '+(scene.rows.length-ready)+' 句当前版本';
     $('script-stop').hidden=!jobs.some(j=>['queued','running'].includes(j.status));
   }
   function loadScene(value) {
     stopSound(); director.reset();scene=value;roleSettings.clear();for(const v of scene?.voices||[])if(v.tuning)roleSettings.set(v.speaker,v.tuning);rememberLines();document.body.classList.toggle('has-script-scene',!!scene); dirty=false; filter=''; choices.clear(); jobs=[];
-    $('script-actions').hidden=!scene;$('script-new').hidden=!scene;
+    $('script-actions').hidden=!scene;$('script-new').hidden=!scene;$('cast-toggle').hidden=!scene;
     $('script-input').hidden=!!scene; $('script-review').hidden=!scene;
     if (!scene) { message('分析后可逐句核对，再生成声音。'); return; }
     selected=new Set(scene.rows.map(r=>r.id)); voiceMap=new Map(scene.voices.map(v=>[v.speaker,v.voiceId]));
+    showCast(names().some(name=>!voiceMap.get(name)) || innerWidth>=760 || !!scene.review?.findings?.length);
     $('script-format').value=scene.outputFormat||'mp3_44100_128';
     $('script-original').textContent=scene.source;
     renderReview();renderRoles(); renderRows(); message('已载入 '+scene.rows.length+' 句，可对照原文审稿。');
@@ -244,7 +269,7 @@
   $('script-lines').oninput=e=>{const article=e.target.closest('article');if(!article)return;
     const row=scene.rows.find(r=>r.id===article.dataset.id);
     if(e.target.dataset.field){if(e.target.dataset.field==='text')director.editText(row,e.target.value);row[e.target.dataset.field]=e.target.value;dirty=true;renderTakes();if(e.target.dataset.field==='speaker')renderReview();if(['text','direction','cue'].includes(e.target.dataset.field))director.update(article);}
-    if(e.target.hasAttribute('data-pick')){e.target.checked?selected.add(row.id):selected.delete(row.id);$('script-all').checked=visible().every(r=>selected.has(r.id));}
+    if(e.target.hasAttribute('data-pick')){e.target.checked?selected.add(row.id):selected.delete(row.id);$('script-all').checked=visible().every(r=>selected.has(r.id));renderTakes();}
   };
   $('script-lines').onchange=e=>{if(e.target.dataset.field==='speaker')renderRoles();
     if(e.target.hasAttribute('data-take')){stopSound();choices.set(e.target.closest('article').dataset.id,e.target.value);renderTakes();}};
@@ -255,6 +280,10 @@
     if(!row||row.scoreLocked||scene.id!==proposal.sceneId||scene.revision!==proposal.revision){proposalDialog.close();message('本句已变更，请重新获取建议');return;}
     row.score=proposal.score;row.cue='';row.scoreWarnings=proposal.warnings;row.scoreWarningsReviewed=!proposal.warnings.length;dirty=true;renderRows();proposalDialog.close();message('已采用建议。试听新演法请点本句的试配按钮');
   };
+  // 每个对白只展开自己的录音菜单，点击另一个操作时及时收起。
+  dlg.addEventListener('click',e=>{
+    for(const menu of dlg.querySelectorAll('.take-more[open]'))if(!menu.contains(e.target)||e.target.closest('button'))menu.open=false;
+  },true);
   $('script-lines').onclick=e=>{const button=e.target.closest('button');if(!button)return;if(!button.hasAttribute('data-suggest')&&director.click(button,button.closest('article')))return;return guard(async()=>{
     const target=e.target;
     if(target.hasAttribute('data-discard')){

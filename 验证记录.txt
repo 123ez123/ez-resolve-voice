@@ -1,3 +1,5 @@
+EZ Voice 0.9.2 / Cinema 018 · 对白工作台
+同一场内的台词、试听与前后文连听直接可用。手写指导在「调表演」，版本详情和输出位置在每句「更多」。本轮完整验收见 docs/iterations/Cinema-018.md。
 EZ Voice 0.9.1 / Cinema 017 · 中文剧本与官方英文演法
 英文、中文耳语及无标签条件各两条真实 Eleven v4 录音；逐条机器转写。验证范围、语言结论及安装回滚见仓库 docs/iterations/Cinema-017.md。
 

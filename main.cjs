@@ -79,7 +79,7 @@ if(primary)app.whenReady().then(async()=>{
       if(!job)throw Error('找不到此场录音');
       const p=job.params;return {outputFormat:p.outputFormat||'mp3_44100_128',sourceAudio:job.sourceAudio,taggedText:p.taggedText||[p.cue,p.direction].filter(Boolean).map(t=>'['+t+'] ').join('')+p.text,score:p.score||null,tuning:p.tuning||null};
     },
-    scriptJobs:p=>engine.store.data.jobs.filter(j=>j.sessionId===p.id&&j.params.kind==='script').map(({id,rowId,status,error,submissionPending,revision,params})=>({id,rowId,status,error,submissionPending,revision,voiceId:params.voiceId})),
+    scriptJobs:p=>engine.store.data.jobs.filter(j=>j.sessionId===p.id&&j.params.kind==='script').map(({id,rowId,status,stage,error,submissionPending,revision,params})=>({id,rowId,status,stage,error,submissionPending,revision,voiceId:params.voiceId})),
     manageLibrary:p=>engine.manageLibrary(p),
     retryStorage:()=>engine.retryStorage(),
     exportRecovery:async()=>{

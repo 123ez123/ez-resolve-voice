@@ -80,3 +80,16 @@ test('ElevenLabs 接收正文时超时也会终止，且只请求一次',async()
   }});
   await assert.rejects(p.testElevenConnection(controller.signal),/15 秒/);assert.equal(calls,1);
 });
+
+test('音频传输中断给出可操作的中文反馈且不重复提交',async()=>{
+  let calls=0;
+  const steps=[];
+  const provider=new Providers(vault,{fetchImpl:async()=>{
+    calls++;
+    return {ok:true,arrayBuffer:async()=>{throw new TypeError('terminated');}};
+  }});
+  await assert.rejects(provider.synthesize({provider:'eleven',voiceId:'actor',text:'请等等。'},
+    {onProgress:stage=>steps.push(stage)}),/声音传输中断.*核对平台用量/);
+  assert.equal(calls,1);
+  assert.deepEqual(steps,['正在接收声音']);
+});

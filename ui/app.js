@@ -113,6 +113,8 @@ function render(){
   const complete=selected().filter(r=>jobFor(r)?.status==='complete'&&jobFor(r).revision===r.revision);$('ready-count').textContent=s?`${complete.length} 项可回填 · ${selected().length} 项已选`:'准备好，再生成';
   $('action-hint').classList.toggle('warning',complete.some(r=>jobFor(r)?.timing==='long'));$('action-hint').textContent=complete.some(r=>jobFor(r)?.timing==='long')?'有声音超过原时长，请试听后选择回填方式。':'先试听一句，确认角色的声音。';
   $('analyze').disabled=!s||!!op||!s.clips.some(c=>c.selected!==false&&c.status!=='ready');$('generate').disabled=!selected().length||!!op;$('audition').disabled=!selected().length||!!op;$('fill').disabled=!complete.length||!!op;
+  $('fill').classList.toggle('stage-primary',!$('fill').disabled);
+  $('generate').classList.toggle('stage-primary',$('fill').disabled&&!$('generate').disabled);
   $('prepare-open').disabled=!s||!!op||!s.clips.some(c=>c.selected!==false);
   $('translate-open').disabled=!selected().some(r=>r.kind!=='performance')||!!op;$('regenerate').disabled=!selected().length;$('retry-failed').disabled=!selected().some(r=>['failed','cancelled','interrupted'].includes(jobFor(r)?.status));
   document.querySelectorAll('.step').forEach((e,i)=>e.classList.toggle('active',i===0||i===1&&!!s?.rows.length||i===2&&complete.length>0));
