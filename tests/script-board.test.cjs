@@ -7,7 +7,7 @@ const {Media}=require('../lib/media.cjs');
 const {extractDialogue}=require('../lib/script-board.cjs');
 const {Vault}=require('../lib/store.cjs');
 const {providerLink}=require('../lib/provider-links.cjs');
-const reply=(lines)=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify({lines})}}]});
+const reply=(lines)=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify({lines:lines.map(l=>({...l,score:require('../ui/score.js').empty()}))})}}]});
 const source='外景。\n林：别走。\n周：别走。',lines=['林','周'].map(speaker=>({speaker,text:'别走。',direction:'克制'}));
 test('剧本提取逐字且保序，重复台词、编造、空结果、格式错误和截断',async()=>{
   const mock=value=>({key:()=>'',json:async()=>value});
@@ -46,6 +46,11 @@ test('两人剧本分析、按角色生成、WAV、重启复用、版本和原�
  for(const j of jobs){assert.equal(j.status,'complete',j.error);assert.equal((await media.probe(j.file)).sampleRate,48000);assert.equal(j.binding,undefined);}
  assert.equal(engine.state().sessions.length,0);assert.equal(engine.state().jobs.length,0);
  await assert.rejects(engine.fill({jobIds:[jobs[0].id]}),/没有原片段/);
+ // 给旧草稿加一个只作记录的关键词，再次批量操作应拿到同一批任务。
+ const Score=require('../ui/score.js');
+ const row=scene.rows[0],score={...(row.score||Score.empty()),marks:[{word:row.text[0],n:1,tag:''}]};
+ engine.scripts.save({...scene,rows:[{...row,score},...scene.rows.slice(1)]});
+ assert.deepEqual(engine.generateScript(payload()).map(j=>j.id),jobs.map(j=>j.id));
  const reopened=make();assert.equal(reopened.scripts.get(scene.id).source,source);
  reopened.generateScript(payload());assert.equal(calls.length,3);
  const take=reopened.generateScript({...payload(),rowIds:[ids[0]],force:true});

@@ -73,6 +73,12 @@ if(primary)app.whenReady().then(async()=>{
     scriptSave:p=>engine.scripts.save(p),
     scriptFill:p=>engine.scripts.fill(p),
     scriptGenerate:p=>engine.generateScript(p),
+    scriptSuggest:p=>engine.scripts.suggest(p),
+    scriptTakeNotes:({id,jobId})=>{
+      const job=engine.store.data.jobs.find(j=>j.id===jobId&&j.sessionId===id&&j.params.kind==='script');
+      if(!job)throw Error('找不到此场录音');
+      const p=job.params;return {outputFormat:p.outputFormat||'mp3_44100_128',sourceAudio:job.sourceAudio,taggedText:p.taggedText||[p.cue,p.direction].filter(Boolean).map(t=>'['+t+'] ').join('')+p.text,score:p.score||null,tuning:p.tuning||null};
+    },
     scriptJobs:p=>engine.store.data.jobs.filter(j=>j.sessionId===p.id&&j.params.kind==='script').map(({id,rowId,status,error,submissionPending,revision,params})=>({id,rowId,status,error,submissionPending,revision,voiceId:params.voiceId})),
     manageLibrary:p=>engine.manageLibrary(p),
     retryStorage:()=>engine.retryStorage(),
@@ -88,6 +94,7 @@ if(primary)app.whenReady().then(async()=>{
     },
     endRecording:()=>{microphone.clear();return {stopped:true};},
     savePerformance:p=>engine.savePerformance(p),setPerformance:p=>engine.setPerformance(p),
+    openElevenVoices:async()=>{await shell.openExternal('https://elevenlabs.io/app/voice-library');return {opened:true};},
     openProviderKey:async p=>{await shell.openExternal(providerLink(p));return {opened:true};},
     state:()=>({...engine.state(),connectionError}),context:()=>engine.context(),timelines:()=>engine.timelines(),
     configure:p=>engine.configure(p),scan:p=>engine.scan(p),analyze:p=>engine.analyze(p),preparePerformance:p=>engine.preparePerformance(p),

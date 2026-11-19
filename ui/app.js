@@ -366,7 +366,7 @@ async function changeProvider(reset=true){const p=$('provider').value;
 }
 function syncVoiceMode(){
   const rh=$('provider').value==='runninghub',mode=$('voice-mode').value;
-  document.querySelector('.preset-voice').hidden=rh;$('pick-reference').hidden=!rh;
+  $('editor-eleven-library').hidden=$('provider').value!=='eleven';document.querySelector('.preset-voice').hidden=rh;$('pick-reference').hidden=!rh;
   if(rh)$('voice-name').textContent=mode==='original'?'原句音色 · 点击更换':roleLabel(currentRole)||'从时间线拾取音色';
   renderProviderStatus();renderClips();renderRows();
 }
@@ -376,6 +376,7 @@ function renderVoices(value){$('voice-select').innerHTML=voices.map(v=>`<option 
 function voiceChanged(){$('voice-id-field').hidden=$('provider').value==='runninghub'||$('voice-select').value!=='custom';if(!$('voice-id-field').hidden)$('voice-more').open=true;$('voice-name').textContent=roleLabel(currentRole)||voices.find(v=>v.id===$('voice-select').value)?.name||'自定义角色声音';}
 $('model').onchange=()=>{renderProviderStatus();renderRows();};
 $('provider').onchange=()=>action(()=>changeProvider());$('voice-select').onchange=()=>{voiceChanged();renderClips();renderRows();};
+bind('editor-eleven-library',async()=>{await request('openElevenVoices');toast('已打开音色库。官网菜单可复制 Voice ID。');});
 bind('refresh-voices',async()=>{const v=options().voiceId;voices=await request('voices',{provider:$('provider').value});renderVoices(v);toast(`已读取 ${voices.length} 个音色。`);});
 $('emotion').onclick=()=>{$('emotion').setAttribute('aria-checked',$('emotion').getAttribute('aria-checked')==='true'?'false':'true');renderRows();};
 bind('apply-emotion',async()=>{await flushEdits();const result=await request('applyEmotion',{sessionId,rowIds:selected().map(r=>r.id),preserveEmotion:options().preserveEmotion,options:options()});toast(`已更新 ${result.count} 项情绪设置，角色音色不变。`);});
