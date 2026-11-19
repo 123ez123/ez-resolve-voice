@@ -14,7 +14,9 @@ for(const width of [390,1200])test('角色连续性、点词移位、旧版保�
  const row=page.locator('.script-line').first();await row.locator('.line-director summary').click();
  await expect(row.locator('[data-jump]')).toHaveCount(2);
  await row.locator('[data-suggest]').click();await expect(page.locator('#script-proposal pre')).toContainText('听到对方应答');await page.getByRole('button',{name:'放弃建议'}).click();await expect(row.locator('[data-family]')).toHaveValue('fear');
- await row.locator('[data-suggest]').click();await page.locator('#adopt-proposal').click();await expect(row.locator('[data-family]')).toHaveValue('hope');await row.locator('[data-word]').first().click();await row.locator('[data-tag]').selectOption('exhales');await row.locator('[data-insert]').click();
+ await row.locator('[data-suggest]').click();await page.locator('#adopt-proposal').click();await expect(row.locator('[data-family]')).toHaveValue('hope');await row.locator('[data-word]').first().click();await row.locator('[data-tag]').selectOption('exhales');
+ await row.locator('[data-word]').first().click();await expect(row.locator('[data-tag]')).toHaveValue('exhales');
+ await row.locator('[data-insert]').click();await row.locator('.wire-preview summary').click();await expect(row.locator('.wire-preview p')).toContainText('[exhales]');
  await row.locator('[data-word]').last().click();await row.locator('[data-move]').click();await expect(row.locator('.score-mark')).toContainText('呼气');
  await row.locator('[data-level]').fill('3');await expect(row.locator('.score-mood output')).toHaveText('明显流露');
  await row.locator('[data-lock]').check();await page.locator('#script-save').click();await expect(row.locator('[data-family]')).toBeDisabled();

@@ -41,7 +41,7 @@ test('两人剧本分析、按角色生成、WAV、重启复用、版本和原�
  assert.deepEqual(engine.generateScript(payload()).map(j=>j.id),jobs.map(j=>j.id));
  while(engine.running)await new Promise(done=>setTimeout(done,10));
  assert.equal(calls.length,3);
- assert.equal(calls[1].body.model_id,'eleven_v4');assert.equal(calls[1].body.text,'[克制] 别走。');
+ assert.equal(calls[1].body.model_id,'eleven_v4');assert.equal(calls[1].body.text,'别走。');
  assert.ok(calls[2].url.includes('/B?'));
  for(const j of jobs){assert.equal(j.status,'complete',j.error);assert.equal((await media.probe(j.file)).sampleRate,48000);assert.equal(j.binding,undefined);}
  assert.equal(engine.state().sessions.length,0);assert.equal(engine.state().jobs.length,0);
@@ -82,12 +82,12 @@ test('本地规范台词免密钥导入，错误行整批拒绝，补句分配�
 test('模型生成可审阅情绪，保留原词，将表演标签和导演提示按 Eleven 格式传入',async()=>{
   const annotated=lines.map((r,i)=>({...r,cue:i?'crying':'whispers'}));
   const rows=await extractDialogue({key:()=>'',json:async()=>reply(annotated)},source);
-  assert.deepEqual(rows.map(r=>r.cue),['whispers','crying']);assert.deepEqual(rows.map(r=>r.text),lines.map(r=>r.text));
-  await assert.rejects(extractDialogue({key:()=>'',json:async()=>reply([{...annotated[0],cue:'[绕过校验]'}])},source),/未知表演/);
+  assert.deepEqual(rows.map(r=>r.cue),['','']);assert.deepEqual(rows.map(r=>r.text),lines.map(r=>r.text));
+  assert.equal((await extractDialogue({key:()=>'',json:async()=>reply([{...annotated[0],cue:'[绕过校验]'}])},source))[0].cue,'');
   const provider=new Providers({get:()=> 'fixture',redact:String},{fetchImpl:async(url,opts)=>{
-    const body=JSON.parse(opts.body);assert.equal(body.model_id,'eleven_v4');assert.equal(body.text,'[whispers] [克制] 别走。');return new Response(Buffer.from('audio'));
+    const body=JSON.parse(opts.body);assert.equal(body.model_id,'eleven_v4');assert.equal(body.text,'[whispers] 别走。');return new Response(Buffer.from('audio'));
   }});
-  await provider.synthesize({provider:'eleven',kind:'script',voiceId:'A',text:'别走。',direction:'克制',cue:'whispers'});
+  await provider.synthesize({provider:'eleven',kind:'script',voiceId:'A',text:'别走。',direction:'耳语',cue:'whispers'});
 });
 test('剧本回填预检锁轨与碰撞、保存锚点、跨角色分色、部分失败重试及旧版本保护',async t=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ez-script-fill-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));

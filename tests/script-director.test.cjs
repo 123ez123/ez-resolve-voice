@@ -17,8 +17,8 @@ test('模型猜错关键词保留可用对白、提示未用项，人工保存�
  const scene={id:'a',revision:0,rows:[r],voices:[]};const b=new ScriptBoard({store:{data:{scriptDrafts:[scene]}},assertWritable(){},changed(){}});
  assert.throws(()=>b.save({...scene,rows:[{...r,score:s}]}),/找不到/);
  b.save({...scene,rows:[{...r,scoreLocked:true}]});assert.equal(scene.rows[0].revision,0);
- assert.throws(()=>b.save({...scene,rows:[{...scene.rows[0],score:{...r.score,level:3}}]}),/锁定/);
- b.save({...scene,rows:[{...scene.rows[0],scoreLocked:false,score:{...r.score,level:3}}]});assert.equal(scene.rows[0].revision,1);
+ assert.throws(()=>b.save({...scene,rows:[{...scene.rows[0],score:{...r.score,level:3,opening:'anxious'}}]}),/锁定/);
+ b.save({...scene,rows:[{...scene.rows[0],scoreLocked:false,score:{...r.score,level:3,opening:'anxious'}}]});assert.equal(scene.rows[0].revision,1);
 });
 test('旧草稿可沿用默认音质；改源音不使已剪好的版本失效；角色声音精调按角色生效',()=>{
  const rows=['甲','乙'].map((speaker,i)=>({id:String(i),speaker,revision:0,direction:'',text:'我在。'}));
@@ -63,4 +63,25 @@ test('纯笔记、锁定和无声关键词保留旧录音修订号，加耳语�
 test('社区声音无权时指向音色设置，并允许同场其他角色继续使用无损档位',async()=>{
  const p=new Providers({get:()=>'test',redact:String},{fetchImpl:async()=>Response.json({detail:{message:'Free tier cannot use Voice Library voices through the API'}},{status:403})});
  await assert.rejects(p.synthesize({provider:'eleven',kind:'script',voiceId:'abc',text:'我在。',outputFormat:'wav_48000'}),e=>!e.formatDenied&&e.message.includes('音色使用权限'));
+});
+test('两次 DeepSeek 分析共读英文标签规则，中文笔记不送合成，意群内保留关键词',async()=>{
+ const example='阿满：叔叔，我不敢敲窗。';
+ const raw={...Score.empty(),family:'grief',level:4,opening:'',marks:[{word:'不敢',tag:'crying'},{word:'叔叔',tag:'whispers'},{word:'我不敢',tag:'耳语'}]};
+ const prompts=[];
+ const providers={key:()=>'key',json:async(_,body)=>{
+   prompts.push(body.messages[0].content);const single=prompts.length>1;
+   if(single)assert.equal(JSON.parse(body.messages[1].content).handwrittenNote,'让对方安心');
+   const result=single?raw:{lines:[{speaker:'阿满',text:'叔叔，我不敢敲窗。',direction:'哭喊',score:raw}]};
+   return {choices:[{finish_reason:'stop',message:{content:JSON.stringify(result)}}]};
+ }};
+ const [row]=await extractDialogue(providers,example);const spoken='[whispers] 叔叔，我不敢敲窗。';
+ assert.equal(Score.delivery(row.text,row.score),spoken);assert.ok(row.scoreWarnings.length);row.direction='让对方安心';
+ const scene={id:'s',revision:0,source:example,rows:[row],voices:[{speaker:'阿满',voiceId:'A'}]};
+ const b=new ScriptBoard({store:{data:{scriptDrafts:[scene]}},providers});
+ assert.throws(()=>b.prepare(scene,[row]),/另拟/);
+ const preview=await b.suggest({id:'s',rowId:row.id,revision:0});row.score=preview.score;
+ assert.equal(b.prepare(scene,[row])[0].p.taggedText,spoken);
+ for(const prompt of prompts){assert.ok(prompt.includes('直到演法变化'));assert.ok(prompt.includes('whispers'));assert.ok(prompt.includes('不得翻译成中文'));}
+ assert.throws(()=>Score.checkWire('[耳语] 别走。'),/未识别/);assert.throws(()=>Score.checkWire('[whispers 别走。'),/括号/);
+ assert.equal(Score.delivery('别走。',Score.empty(),'','耳语'),'[whispers] 别走。');
 });

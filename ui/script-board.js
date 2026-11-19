@@ -114,7 +114,7 @@
         '<input type="checkbox" aria-label="选中本句" data-pick '+(selected.has(row.id)?'checked':'')+'>'+
         '<span class="script-number">'+String(scene.rows.indexOf(row)+1).padStart(2,'0')+'</span><input data-field="speaker" aria-label="角色" maxlength="64" value="'+esc(row.speaker)+'"></div>'+
         '<textarea data-field="text" aria-label="台词" maxlength="4000" rows="2">'+esc(row.text)+'</textarea>'+
-        director.shell(row)+'<div class="script-direction"><span>手写演法</span><input aria-label="情绪与表演" data-field="direction" maxlength="240" placeholder="填写表演指导" value="'+esc(row.direction)+'">'+
+        director.shell(row)+'<div class="script-direction"><span>手写演法</span><input aria-label="情绪与表演" data-field="direction" maxlength="240" placeholder="写中文指导，可在调表演中另拟" value="'+esc(row.direction)+'">'+
         '<select data-field="cue" aria-label="演法标签" title="选择送给 ElevenLabs 的演法标签"><option value="">按指导</option>'+Object.entries(cues).map(([key,label])=>'<option value="'+key+'" '+(row.cue===key?'selected':'')+'>'+label+'</option>').join('')+'</select></div>'+
         (row.temporary?'<button data-discard>移除补句</button>':'')+'<div class="script-takes"></div></article>';
     }).join('');
@@ -243,7 +243,7 @@
   $('script-roles').oninput=e=>{if(e.target.dataset.tuning){e.target.closest('label').querySelector('output').textContent=e.target.value+'%';return;}if(!e.target.dataset.speaker)return;voiceMap.set(e.target.dataset.speaker,e.target.value.trim());dirty=true;renderTakes();};
   $('script-lines').oninput=e=>{const article=e.target.closest('article');if(!article)return;
     const row=scene.rows.find(r=>r.id===article.dataset.id);
-    if(e.target.dataset.field){if(e.target.dataset.field==='text')director.editText(row,e.target.value);row[e.target.dataset.field]=e.target.value;dirty=true;renderTakes();if(e.target.dataset.field==='speaker')renderReview();if(e.target.dataset.field==='text')director.update(article);}
+    if(e.target.dataset.field){if(e.target.dataset.field==='text')director.editText(row,e.target.value);row[e.target.dataset.field]=e.target.value;dirty=true;renderTakes();if(e.target.dataset.field==='speaker')renderReview();if(['text','direction','cue'].includes(e.target.dataset.field))director.update(article);}
     if(e.target.hasAttribute('data-pick')){e.target.checked?selected.add(row.id):selected.delete(row.id);$('script-all').checked=visible().every(r=>selected.has(r.id));}
   };
   $('script-lines').onchange=e=>{if(e.target.dataset.field==='speaker')renderRoles();
@@ -253,7 +253,7 @@
   $('adopt-proposal').onclick=()=>{
     const row=scene?.rows.find(r=>r.id===proposal?.rowId);
     if(!row||row.scoreLocked||scene.id!==proposal.sceneId||scene.revision!==proposal.revision){proposalDialog.close();message('本句已变更，请重新获取建议');return;}
-    row.score=proposal.score;row.cue='';row.direction='';row.scoreWarnings=proposal.warnings;row.scoreWarningsReviewed=!proposal.warnings.length;dirty=true;renderRows();proposalDialog.close();message('已采用建议。试听新演法请点本句的试配按钮');
+    row.score=proposal.score;row.cue='';row.scoreWarnings=proposal.warnings;row.scoreWarningsReviewed=!proposal.warnings.length;dirty=true;renderRows();proposalDialog.close();message('已采用建议。试听新演法请点本句的试配按钮');
   };
   $('script-lines').onclick=e=>{const button=e.target.closest('button');if(!button)return;if(!button.hasAttribute('data-suggest')&&director.click(button,button.closest('article')))return;return guard(async()=>{
     const target=e.target;

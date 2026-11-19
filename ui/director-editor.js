@@ -1,7 +1,7 @@
 'use strict';
 // 中文词块保留原文偏移，点击、拖动和键盘移动都写回同一种标记。
 function createDirector({rows,getRow,dirty,notify,navigate}){
-  const S=PerformanceScore, selections=new Map();
+  const S=PerformanceScore, selections=new Map(),tagChoices=new Map();
   let opened='';
   const segmenter=new Intl.Segmenter('zh',{granularity:'word'});
   function record(row){return row.score||S.empty();}
@@ -26,11 +26,13 @@ function createDirector({rows,getRow,dirty,notify,navigate}){
     details.querySelector('summary small').textContent=S.names[s.family]+' · '+S.levels[s.level]+(row.scoreWarnings?.length?' · 待核对':'');
     const note=(text,label)=>text?'<span><b>'+label+'</b> '+esc(text)+'</span>':'';
     const arc=own.map(r=>'<button data-jump="'+esc(r.id)+'" aria-current="'+(r.id===row.id?'step':'false')+'" title="'+esc(r.score?.state||r.text)+'">'+(rows().indexOf(r)+1)+' · '+esc(S.levels[r.score?.level??0])+'</button>').join('');
+    const previewOpen=article.querySelector('.wire-preview')?.open;
+    let sent;try{sent=S.delivery(row.text,s,row.cue,row.direction);}catch(error){sent=error.message;}
     details.querySelector('.director-controls').innerHTML=(row.scoreWarnings?.length?'<div class="score-warning">'+row.scoreWarnings.map(esc).join('；')+' <button data-reviewed>已核对</button></div>':'')+'<div class="role-path" aria-label="同角色发言">'+arc+'</div><div class="score-notes">'+note(s.before,'此前')+note(s.trigger,'转折')+note(s.state,'此刻')+'</div>'+
       '<label class="score-lock"><input type="checkbox" data-lock '+(row.scoreLocked?'checked':'')+'> 锁定本句演法</label><fieldset '+(row.scoreLocked?'disabled':'')+'>'+
       '<div class="score-mood"><select aria-label="情绪方向" data-family>'+Object.entries(S.names).map(([k,v])=>'<option value="'+k+'" '+(s.family===k?'selected':'')+'>'+v+'</option>').join('')+'</select><label>表露程度 <output>'+S.levels[s.level]+'</output><input type="range" aria-label="表露程度" data-level '+(s.family==='neutral'?'disabled':'')+' min="0"  max="4" step="1" value="'+s.level+'"></label></div>'+
-      '<div class="score-words" aria-label="选择落词">'+words+'</div><div class="score-pick"><b>'+esc(selected?'在「'+selected.word+'」前':'选择词后添加')+'</b><select data-tag aria-label="词前演法"><option value="">关键词</option>'+Object.entries(S.tags).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select><button data-insert '+(!selected?'disabled':'')+'>添加</button></div>'+
-      '<div class="score-marks">'+marks+'</div><button data-suggest type="button">另拟本句演法</button></fieldset>';
+      '<div class="score-words" aria-label="选择落词">'+words+'</div><div class="score-pick"><b>'+esc(selected?'在「'+selected.word+'」前':'选择词后添加')+'</b><select data-tag aria-label="词前演法"><option value="">关键词</option>'+Object.entries(S.tags).map(([key,label])=>'<option value="'+key+'" '+(tagChoices.get(row.id)===key?'selected':'')+'>'+label+'</option>').join('')+'</select><button data-insert '+(!selected?'disabled':'')+'>添加</button></div>'+
+      '<div class="score-marks">'+marks+'</div><button data-suggest type="button">另拟本句演法</button></fieldset><details class="wire-preview" '+(previewOpen?'open':'')+'><summary>查看英文标注</summary><p>'+esc(sent)+'</p></details>';
     article.querySelectorAll('[data-field="direction"],[data-field="cue"]').forEach(el=>el.disabled=!!row.scoreLocked);
   }
   function changed(article){dirty();update(article);}
@@ -49,11 +51,13 @@ function createDirector({rows,getRow,dirty,notify,navigate}){
   function change(event){
     const el=event.target,article=el.closest('article');if(!article)return;
     const row=getRow(article.dataset.id);
+    if(el.hasAttribute('data-tag')){tagChoices.set(row.id,el.value);return;}
     if(el.hasAttribute('data-lock')){row.scoreLocked=el.checked;changed(article);return;}
     if(row.scoreLocked)return;
     if(el.hasAttribute('data-level')||el.hasAttribute('data-family')){
       row.score??=S.empty();
       if(el.hasAttribute('data-level'))row.score.level=Number(el.value);else {row.score.family=el.value;if(el.value==='neutral')row.score.level=0;}
+      row.score.opening=S.families[row.score.family][row.score.level];
       row.cue='';article.querySelector('[data-field=cue]').value='';
       dirty();update(article);
     }
@@ -114,5 +118,5 @@ function createDirector({rows,getRow,dirty,notify,navigate}){
     }
     selections.delete(row.id);
   }
-  return {shell,bind,mount,click,editText,update,reset(){opened='';selections.clear();}};
+  return {shell,bind,mount,click,editText,update,reset(){opened='';selections.clear();tagChoices.clear();}};
 }
