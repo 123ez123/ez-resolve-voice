@@ -71,6 +71,8 @@ if(primary)app.whenReady().then(async()=>{
     scriptAudit:p=>engine.scripts.audit(p),
     scriptAccept:p=>engine.scripts.accept(p),
     scriptSave:p=>engine.scripts.save(p),
+    scriptAdopt:p=>engine.scripts.adopt(p),
+    scriptRetake:p=>engine.scripts.retake(p),
     scriptFill:p=>engine.scripts.fill(p),
     scriptGenerate:p=>engine.generateScript(p),
     scriptSuggest:p=>engine.scripts.suggest(p),
@@ -79,7 +81,7 @@ if(primary)app.whenReady().then(async()=>{
       if(!job)throw Error('找不到此场录音');
       const p=job.params;return {outputFormat:p.outputFormat||'mp3_44100_128',sourceAudio:job.sourceAudio,taggedText:p.taggedText||[p.cue,p.direction].filter(Boolean).map(t=>'['+t+'] ').join('')+p.text,score:p.score||null,tuning:p.tuning||null};
     },
-    scriptJobs:p=>engine.store.data.jobs.filter(j=>j.sessionId===p.id&&j.params.kind==='script').map(({id,rowId,status,stage,error,submissionPending,revision,params})=>({id,rowId,status,stage,error,submissionPending,revision,voiceId:params.voiceId})),
+    scriptJobs:p=>engine.store.data.jobs.filter(j=>j.sessionId===p.id&&j.params.kind==='script').map(({id,rowId,status,stage,error,submissionPending,revision,params,takeNumber})=>({id,rowId,status,stage,error,submissionPending,revision,takeNumber,text:params.text,speaker:params.speaker,voiceId:params.voiceId})),
     manageLibrary:p=>engine.manageLibrary(p),
     retryStorage:()=>engine.retryStorage(),
     exportRecovery:async()=>{

@@ -1,0 +1,155 @@
+[
+  {
+    "round": "before",
+    "items": 16,
+    "otherClipsIdentical": 15,
+    "originalEnabled": true,
+    "targetCut": [
+      464,
+      495
+    ],
+    "standbyCount": 0,
+    "standbyEnabled": [],
+    "standbyCut": []
+  },
+  {
+    "round": "new1",
+    "items": 17,
+    "otherClipsIdentical": 15,
+    "originalEnabled": false,
+    "targetCut": [
+      464,
+      495
+    ],
+    "standbyCount": 1,
+    "standbyEnabled": [
+      true
+    ],
+    "standbyCut": [
+      [
+        464,
+        495
+      ]
+    ]
+  },
+  {
+    "round": "original1",
+    "items": 17,
+    "otherClipsIdentical": 15,
+    "originalEnabled": true,
+    "targetCut": [
+      464,
+      495
+    ],
+    "standbyCount": 1,
+    "standbyEnabled": [
+      false
+    ],
+    "standbyCut": [
+      [
+        464,
+        495
+      ]
+    ]
+  },
+  {
+    "round": "new2",
+    "items": 17,
+    "otherClipsIdentical": 15,
+    "originalEnabled": false,
+    "targetCut": [
+      464,
+      495
+    ],
+    "standbyCount": 1,
+    "standbyEnabled": [
+      true
+    ],
+    "standbyCut": [
+      [
+        464,
+        495
+      ]
+    ]
+  },
+  {
+    "round": "locked",
+    "items": 17,
+    "otherClipsIdentical": 15,
+    "originalEnabled": false,
+    "targetCut": [
+      464,
+      495
+    ],
+    "standbyCount": 1,
+    "standbyEnabled": [
+      true
+    ],
+    "standbyCut": [
+      [
+        464,
+        495
+      ]
+    ]
+  },
+  {
+    "round": "original2",
+    "items": 17,
+    "otherClipsIdentical": 15,
+    "originalEnabled": true,
+    "targetCut": [
+      464,
+      495
+    ],
+    "standbyCount": 1,
+    "standbyEnabled": [
+      false
+    ],
+    "standbyCut": [
+      [
+        464,
+        495
+      ]
+    ]
+  },
+  {
+    "round": "new3",
+    "items": 17,
+    "otherClipsIdentical": 15,
+    "originalEnabled": false,
+    "targetCut": [
+      464,
+      495
+    ],
+    "standbyCount": 1,
+    "standbyEnabled": [
+      true
+    ],
+    "standbyCut": [
+      [
+        464,
+        495
+      ]
+    ]
+  },
+  {
+    "round": "restored",
+    "items": 17,
+    "otherClipsIdentical": 15,
+    "originalEnabled": true,
+    "targetCut": [
+      464,
+      495
+    ],
+    "standbyCount": 1,
+    "standbyEnabled": [
+      false
+    ],
+    "standbyCut": [
+      [
+        464,
+        495
+      ]
+    ]
+  }
+]

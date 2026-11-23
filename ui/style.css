@@ -388,3 +388,6 @@ button.listen.playing,.script-takes button[aria-pressed="true"] {background:var(
   .modal .settings-nav {padding:8px 5px}
   .modal .modal-footer {flex-wrap:wrap}
 }
+.retake-controls {display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#retake-line {font-size:1.1em;margin-block:14px 6px}
+#retake-status {min-height:2em;line-height:1.5}

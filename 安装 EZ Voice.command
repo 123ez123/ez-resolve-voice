@@ -16,4 +16,4 @@ else
   sudo "$ez_node" "$ez_root/scripts/install.cjs"
 fi
 echo '完成。启动入口：达芬奇 > 工作区 > 脚本 > EZ Voice'
-read -r -p '按回车关闭…' _
+if [[ -t 0 ]]; then read -r -p '按回车关闭…' _ || true; fi
