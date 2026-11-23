@@ -18,7 +18,8 @@ for(const target of ['macOS','Windows']){
   copy(path.join(root,'第三方组件.txt'),path.join(stage,'third-party','第三方组件.txt'));
   fs.writeFileSync(path.join(stage,'checksums.json'),JSON.stringify(Object.fromEntries(files(stage).map(f=>[f.split(path.sep).join('/'),crypto.createHash('sha256').update(fs.readFileSync(path.join(stage,f))).digest('hex')])),null,2));
   const archive=path.join(dist,name+'.zip');fs.rmSync(archive,{force:true});
-  execFileSync('/usr/bin/zip',['-q','-r',archive,name],{cwd:dist});
+  // 标准 ZIP UTF-8 标志让 Windows 解压器也能识别中文一键安装文件名。Python 只用于开发机打包。
+  execFileSync('python3',['-m','zipfile','-c',archive,name],{cwd:dist});
   const sha=crypto.createHash('sha256').update(fs.readFileSync(archive)).digest('hex');fs.writeFileSync(archive+'.sha256',sha+'  '+path.basename(archive)+'\n');
   console.log(JSON.stringify({platform:target,archive,MB:Math.round(fs.statSync(archive).size/1048576),sha256:sha}));
 }

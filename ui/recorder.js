@@ -2,7 +2,7 @@
 // 单独管理录音生命周期。主工作台只负责句子绑定，避免播放、弹窗与队列互相牵连。
 window.createPerformanceRecorder=({request,onSaved})=>{
   const el=id=>document.getElementById(id),dialog=el('record-dialog');
-  let target=null,stream=null,recorder=null,context=null,animation=0,timer=0,blob=null,url='',generation=0,saving=false,starting=false;
+  let target=null,afterSave=null,saveMethod='savePerformance',stream=null,recorder=null,context=null,animation=0,timer=0,blob=null,url='',generation=0,saving=false,starting=false;
   const message=text=>{el('record-message').textContent=text;};
   function release(){
     clearInterval(timer);cancelAnimationFrame(animation);
@@ -66,7 +66,7 @@ window.createPerformanceRecorder=({request,onSaved})=>{
   dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
   el('record-save').onclick=async()=>{
     if(!blob||!target||saving)return;saving=true;el('record-save').disabled=true;el('record-start').disabled=true;message('正在保存到本机…');
-    try{const record=await request('savePerformance',{...target,bytes:await blob.arrayBuffer(),mime:blob.type});saving=false;close();onSaved(record);}
+    try{const done=afterSave||onSaved,record=await request(saveMethod,{...target,bytes:await blob.arrayBuffer(),mime:blob.type});saving=false;close();await done(record);}
     catch(e){saving=false;el('record-save').disabled=false;el('record-start').disabled=false;message(e.message);}
   };
   document.addEventListener('visibilitychange',()=>{
@@ -76,8 +76,8 @@ window.createPerformanceRecorder=({request,onSaved})=>{
     else stop('窗口已切到后台，已停止录音。');
   });
   window.addEventListener('pagehide',()=>{generation++;if(recorder?.state==='recording')recorder.stop();release();discardPreview();});
-  return {open:async row=>{
-    if(dialog.open)return;target={sessionId:row.sessionId,rowId:row.id,revision:row.revision};generation++;discardPreview();idle();el('record-start').textContent='开始录音';el('record-time').textContent='00:00';el('record-text').textContent=row.kind==='performance'?'录下完整表演，可包含呼吸、咳嗽和停顿。':row.text;el('record-voice').textContent='角色音色：'+row.voiceLabel;message('仅保存本句表演，点击生成时才上传。');dialog.showModal();
+  return {open:async (row,options={})=>{
+    if(dialog.open)return;afterSave=options.onSaved;saveMethod=options.saveMethod||'savePerformance';target=options.target||{sessionId:row.sessionId,rowId:row.id,revision:row.revision};generation++;discardPreview();idle();el('record-start').textContent='开始录音';el('record-time').textContent='00:00';el('record-text').textContent=row.kind==='performance'?'录下完整表演，可包含呼吸、咳嗽和停顿。':row.text;el('record-voice').textContent='角色音色：'+row.voiceLabel;message(options.hint||'仅保存本句表演，点击生成时才上传。');dialog.showModal();
     try{if(navigator.mediaDevices)await devices();}catch{message('点击开始录音后选择麦克风。');}
   }};
 };

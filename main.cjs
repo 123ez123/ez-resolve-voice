@@ -71,6 +71,7 @@ if(primary)app.whenReady().then(async()=>{
     scriptAudit:p=>engine.scripts.audit(p),
     scriptAccept:p=>engine.scripts.accept(p),
     scriptSave:p=>engine.scripts.save(p),
+    scriptCapture:p=>engine.scripts.capture(p),scriptPerformanceMode:p=>engine.scripts.performanceMode(p),
     scriptAdopt:p=>engine.scripts.adopt(p),
     scriptRetake:p=>engine.scripts.retake(p),
     scriptFill:p=>engine.scripts.fill(p),
@@ -79,7 +80,7 @@ if(primary)app.whenReady().then(async()=>{
     scriptTakeNotes:({id,jobId})=>{
       const job=engine.store.data.jobs.find(j=>j.id===jobId&&j.sessionId===id&&j.params.kind==='script');
       if(!job)throw Error('找不到此场录音');
-      const p=job.params;return {outputFormat:p.outputFormat||'mp3_44100_128',sourceAudio:job.sourceAudio,taggedText:p.taggedText||[p.cue,p.direction].filter(Boolean).map(t=>'['+t+'] ').join('')+p.text,score:p.score||null,tuning:p.tuning||null};
+      const p=job.params;return {outputFormat:p.outputFormat||'mp3_44100_128',sourceAudio:job.sourceAudio,taggedText:job.pauseEdit?'本地停顿调整 · 距句首 '+job.pauseEdit.frameOffset+' 帧，停顿增减 '+job.pauseEdit.delta+' 帧 · '+p.text:p.performanceId?'按本句实录表演 · '+p.text:p.taggedText||[p.cue,p.direction].filter(Boolean).map(t=>'['+t+'] ').join('')+p.text,score:p.score||null,tuning:p.tuning||null};
     },
     scriptJobs:p=>engine.store.data.jobs.filter(j=>j.sessionId===p.id&&j.params.kind==='script').map(({id,rowId,status,stage,error,submissionPending,revision,params,takeNumber})=>({id,rowId,status,stage,error,submissionPending,revision,takeNumber,text:params.text,speaker:params.speaker,voiceId:params.voiceId})),
     manageLibrary:p=>engine.manageLibrary(p),

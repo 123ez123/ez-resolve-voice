@@ -1,0 +1,488 @@
+{
+  "version": "0.10.0",
+  "resolve": "Studio 21.2 macOS",
+  "timeline": "EZ Voice 021 · 四号线的末班车 · 画面表演",
+  "fps": 24,
+  "lines": 16,
+  "roles": {
+    "广播员": 3,
+    "程雨": 5,
+    "老周": 4,
+    "阿满": 4
+  },
+  "unitPassed": 138,
+  "uiCases": 118,
+  "uiRunsPassed": 236,
+  "microphone": "虚拟设备读取预录样本，正式界面采集；没有真人演员盲听",
+  "cloud": [
+    {
+      "take": 3,
+      "voiceMatchesExistingRole": true,
+      "model": "eleven_multilingual_sts_v2",
+      "output": {
+        "codec": "pcm_s16le",
+        "bits": 16,
+        "duration": 1.393188,
+        "sampleRate": 48000,
+        "channels": 1
+      },
+      "outputSeconds": 1.393
+    },
+    {
+      "take": 5,
+      "voiceMatchesExistingRole": true,
+      "model": "eleven_multilingual_sts_v2",
+      "output": {
+        "codec": "pcm_s16le",
+        "bits": 16,
+        "duration": 1.114563,
+        "sampleRate": 48000,
+        "channels": 1
+      },
+      "outputSeconds": 1.115
+    }
+  ],
+  "microphoneRecordedSeconds": [
+    1.38,
+    1.08
+  ],
+  "adoptedTakeAtReopen": 2,
+  "frames": [
+    {
+      "check": "before",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 对白 · 阿满",
+      "breath": [],
+      "clips": 17
+    },
+    {
+      "check": "alt",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 返修 · 阿满 · V2",
+      "breath": [],
+      "clips": 18
+    },
+    {
+      "check": "early",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        450,
+        481
+      ],
+      "audibleTrack": "EZ 返修 · 阿满 · V2",
+      "breath": [],
+      "clips": 18
+    },
+    {
+      "check": "breath1",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        450,
+        481
+      ],
+      "audibleTrack": "EZ 返修 · 阿满 · V2",
+      "breath": [
+        {
+          "start": 453,
+          "end": 475
+        }
+      ],
+      "clips": 19
+    },
+    {
+      "check": "breathshift1",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        450,
+        481
+      ],
+      "audibleTrack": "EZ 返修 · 阿满 · V2",
+      "breath": [
+        {
+          "start": 457,
+          "end": 479
+        }
+      ],
+      "clips": 19
+    },
+    {
+      "check": "late1",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        470,
+        501
+      ],
+      "audibleTrack": "EZ 返修 · 阿满 · V2",
+      "breath": [
+        {
+          "start": 457,
+          "end": 479
+        }
+      ],
+      "clips": 19
+    },
+    {
+      "check": "home1",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 返修 · 阿满 · V2",
+      "breath": [
+        {
+          "start": 457,
+          "end": 479
+        }
+      ],
+      "clips": 19
+    },
+    {
+      "check": "remove1",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 返修 · 阿满 · V2",
+      "breath": [],
+      "clips": 18
+    },
+    {
+      "check": "original1",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 对白 · 阿满",
+      "breath": [],
+      "clips": 18
+    },
+    {
+      "check": "inside1",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 对白 · 阿满",
+      "breath": [],
+      "clips": 18
+    },
+    {
+      "check": "inside2",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 对白 · 阿满",
+      "breath": [],
+      "clips": 18
+    },
+    {
+      "check": "insideBlock",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 对白 · 阿满",
+      "breath": [],
+      "clips": 18
+    },
+    {
+      "check": "insideUse",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 返修 · 阿满 · V4",
+      "breath": [],
+      "clips": 19
+    },
+    {
+      "check": "original2",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 对白 · 阿满",
+      "breath": [],
+      "clips": 19
+    },
+    {
+      "check": "voice3",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 返修 · 阿满 · V3",
+      "breath": [],
+      "clips": 20
+    },
+    {
+      "check": "seek1",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 返修 · 阿满 · V3",
+      "breath": [],
+      "clips": 20
+    },
+    {
+      "check": "all1",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 返修 · 阿满 · V3",
+      "breath": [],
+      "clips": 20
+    },
+    {
+      "check": "finalOriginal",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 对白 · 阿满",
+      "breath": [],
+      "clips": 20
+    },
+    {
+      "check": "finalCapture",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 对白 · 阿满",
+      "breath": [],
+      "clips": 20
+    },
+    {
+      "check": "finalVoice",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 返修 · 阿满 · V5",
+      "breath": [],
+      "clips": 21
+    },
+    {
+      "check": "finalEarly",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        450,
+        481
+      ],
+      "audibleTrack": "EZ 返修 · 阿满 · V5",
+      "breath": [],
+      "clips": 21
+    },
+    {
+      "check": "finalBreath",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        450,
+        481
+      ],
+      "audibleTrack": "EZ 返修 · 阿满 · V5",
+      "breath": [
+        {
+          "start": 453,
+          "end": 474
+        }
+      ],
+      "clips": 22
+    },
+    {
+      "check": "finalBreathMove",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        450,
+        481
+      ],
+      "audibleTrack": "EZ 返修 · 阿满 · V5",
+      "breath": [
+        {
+          "start": 457,
+          "end": 478
+        }
+      ],
+      "clips": 22
+    },
+    {
+      "check": "finalLate",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        470,
+        501
+      ],
+      "audibleTrack": "EZ 返修 · 阿满 · V5",
+      "breath": [
+        {
+          "start": 457,
+          "end": 478
+        }
+      ],
+      "clips": 22
+    },
+    {
+      "check": "finalHome",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 返修 · 阿满 · V5",
+      "breath": [
+        {
+          "start": 457,
+          "end": 478
+        }
+      ],
+      "clips": 22
+    },
+    {
+      "check": "finalRemove",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 返修 · 阿满 · V5",
+      "breath": [],
+      "clips": 21
+    },
+    {
+      "check": "finalRestore",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 对白 · 阿满",
+      "breath": [],
+      "clips": 21
+    },
+    {
+      "check": "finalLongPause",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 对白 · 阿满",
+      "breath": [],
+      "clips": 21
+    },
+    {
+      "check": "finalCollision",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 对白 · 阿满",
+      "breath": [],
+      "clips": 21
+    },
+    {
+      "check": "finalSeek",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 对白 · 阿满",
+      "breath": [],
+      "clips": 21
+    },
+    {
+      "check": "finalAll",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 对白 · 阿满",
+      "breath": [],
+      "clips": 21
+    },
+    {
+      "check": "finalLocked",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 对白 · 阿满",
+      "breath": [],
+      "clips": 21
+    },
+    {
+      "check": "finalAfterLock",
+      "otherDialogueIdentical": 15,
+      "pictureIdentical": true,
+      "cut": [
+        464,
+        495
+      ],
+      "audibleTrack": "EZ 对白 · 阿满",
+      "breath": [],
+      "clips": 21
+    }
+  ]
+}

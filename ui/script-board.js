@@ -170,6 +170,13 @@
       const key = choices.get(article.dataset.id)||row.adoption?.jobId;
       const pick = takes.find(j=>j.id===key) || takes[0];
       let html = latest && latest.status!=='complete' ? '<small>'+esc(({queued:'排队中',running:latest.stage||'生成中',failed:'失败',cancelled:'已停止',interrupted:'中断',complete:''})[latest.status] || '')+' '+esc(latest.error||'')+'</small>' : '';
+      const hasPlacement=scene.placements?.some(p=>p.jobIds?.some(id=>takes.some(t=>t.id===id)));
+      html+='<button data-act title="录下本句表演，用角色音色配音">我来演</button>';
+      if(row.performance){
+        html+='<button data-mode>'+ (row.performance.enabled?'输入：我的表演':'输入：文字')+'</button><button data-listen-act aria-pressed="'+(playing===row.performance.id)+'">'+(playing===row.performance.id?'停止表演':'听表演')+'</button>';
+        if(row.performance.enabled)html+='<button data-generate-act>按表演配一版</button>';
+      }
+      if(hasPlacement)html+='<button data-rhythm>对画面</button>';
       if (pick) {
         const inspectorOpen=article.querySelector('.line-director').open;
         const revising=inspectorOpen&&oldTake(pick);
@@ -254,6 +261,7 @@
     if(uncertain.length&&!window.confirm('上次生成可能已计费。核对平台用量后，仍要重新提交吗？'))return;
     const result=await request('scriptGenerate',{id:scene.id,revision:scene.revision,rowIds,force:mode==='new',acknowledgeUncertain:uncertain.map(j=>j.id)});
     if(mode==='new')for(const id of rowIds)choices.delete(id);
+    if(mode==='performance'&&result[0]?.id)choices.set(rowIds[0],result[0].id);
     message('已处理 '+result.length+' 句，可在句下查看生成状态和版本。');await refreshJobs();
   }
   function showWorkflow(script){
@@ -338,6 +346,14 @@
       const row=scene.rows.find(r=>r.id===rowId);proposalDialog.querySelector('pre').textContent=[score.before+' → '+score.state,score.trigger,PerformanceScore.delivery(row.text,score),...scoreWarnings].join('\n\n');
       proposalDialog.showModal();message('本句建议已就绪');
     }
+    if(['data-act','data-mode','data-generate-act','data-listen-act','data-rhythm'].some(a=>target.hasAttribute(a))){
+      const index=scene.rows.findIndex(r=>r.id===target.closest('article').dataset.id);await save();const row=scene.rows[index];
+      if(target.hasAttribute('data-act'))return capture(row,'performance');
+      if(target.hasAttribute('data-mode')){scene=await request('scriptPerformanceMode',{id:scene.id,revision:scene.revision,rowId:row.id,enabled:!row.performance.enabled});rememberLines();renderRows();return;}
+      if(target.hasAttribute('data-generate-act'))return generate('performance',row.id);
+      if(target.hasAttribute('data-listen-act')){const same=playing===row.performance.id;stopSound();if(!same){const token=playbackId;const src=await request('audio',{scriptId:scene.id,rowId:row.id,performance:true});if(token===playbackId){sound.src=src;playing=row.performance.id;await sound.play();}}renderTakes();return;}
+      if(target.hasAttribute('data-rhythm'))return openRhythm(row);
+    }
     if(target.dataset.adopt){
       const rowId=target.closest('article').dataset.id,jobId=target.dataset.adopt;await save();
       scene=await request('scriptAdopt',{id:scene.id,revision:scene.revision,rowId,jobId});rememberLines();renderTakes();message('已记住采用的录音，重开本场仍会使用这版');return;
@@ -360,6 +376,50 @@
     if(target.hasAttribute('data-first'))await generate('one',target.closest('article').dataset.id);
     if(target.hasAttribute('data-new'))await generate('new',target.closest('article').dataset.id);
   })();};
+  async function capture(row,kind){
+    const breath=kind==='breath',voice=voiceMap.get(row.speaker);
+    if(!breath&&!voice)throw Error('请先为'+row.speaker+'选择角色音色');
+    stopSound();const query={id:scene.id,rowId:row.id,revision:scene.revision,kind};
+    await performanceRecorder.open({...row,text:breath?'只录一口呼吸，落点从录音开头计算。':row.text,voiceLabel:breath?'独立呼吸原声':row.speaker+' · '+(voices.find(v=>v.id===voice)?.name||voice)},
+      {saveMethod:'scriptCapture',target:query,hint:breath?'录音保存在本机，之后可按画面逐帧放置。':'照着台词演一遍。保存后点「按表演配一版」。',onSaved:updated=>{
+        if(!scene||scene.id!==updated.id)return;scene=updated;rememberLines();renderRows();
+        const note=updated.rows.find(r=>r.id===row.id)[kind].warning||(breath?'呼吸已保存，选好画面帧后点放置':'表演已保存，点「按表演配一版」生成');
+        message(note);if(breath&&rhythmView){rhythmView.query.revision=scene.revision;rhythmShow(note);}
+      }});
+  }
+  const rhythmDialog=$('rhythm-dialog');let rhythmView=null,rhythmBusy=false;
+  function rhythmShow(note=''){
+    const {state,rowId}=rhythmView,stored=scene.rows.find(r=>r.id===rowId)?.breath,offset=state.frame-state.lineStart;
+    $('rhythm-offset').value=offset;$('rhythm-tc').textContent=state.timecode;
+    $('rhythm-picture').hidden=!state.picture;if(state.picture)$('rhythm-picture').src=state.picture;
+    $('rhythm-empty').textContent=state.picture?'':state.pictureMessage;
+    $('rhythm-record').disabled=state.breathStart!==null;$('rhythm-place').disabled=!stored&&state.breathStart===null;
+    $('rhythm-remove').disabled=state.breathStart===null&&!state.pendingBreath;$('rhythm-home').disabled=state.home===state.lineStart;
+    $('rhythm-status').textContent=[note,offset<0?'提前 '+(-offset)+' 帧':offset>0?'延后 '+offset+' 帧':'当前句首',state.breathStart===null?'':('呼吸距句首 '+(state.breathStart-state.lineStart)+' 帧')].filter(Boolean).join(' · ');
+  }
+  async function openRhythm(row){
+    const query={id:scene.id,rowId:row.id,revision:scene.revision},state=await request('scriptRetake',{...query,action:'rhythmOpen'});
+    rhythmView={rowId:row.id,query:{...query,projectId:state.projectId,timelineId:state.timelineId},state};
+    $('rhythm-line').textContent=row.speaker+' · '+row.text;$('rhythm-breath').open=false;$('rhythm-pause').open=false;rhythmShow();rhythmDialog.showModal();
+  }
+  async function rhythmAction(which){
+    if(!rhythmView||rhythmBusy)return;
+    const {state,query,rowId}=rhythmView;
+    if(which==='record'){await capture(scene.rows.find(r=>r.id===rowId),'breath');return;}
+    const offset=$('rhythm-offset').valueAsNumber;if(!Number.isInteger(offset)){rhythmShow('请输入整帧');return;}
+    const frame=which==='home'?state.home:state.lineStart+offset+(which==='prev'?-1:which==='next'?1:0);
+    const action=({head:'rhythmHead',edit:'editPause',seek:'rhythmSeek',move:'moveDialogue',home:'moveDialogue',place:'placeBreath',remove:'removeBreath'})[which]||'rhythmFrame';
+    rhythmBusy=true;rhythmDialog.querySelector('.rhythm-body').inert=true;rhythmDialog.querySelector('.modal-heading button').disabled=true;
+    $('rhythm-status').textContent='正在核对画面和剪点…';
+    try{const next=await request('scriptRetake',{...query,action,frame,activeId:state.activeId,delta:$('pause-frames').valueAsNumber,expected:which==='place'||which==='remove'?state.breathStart:state.lineStart});
+      if(next.pauseTake){choices.set(rowId,next.pauseTake);await refreshJobs();}
+      rhythmView.state=next;rhythmShow(({edit:'已存为备选，可在原位返修中对比',seek:'监看器已定位',move:'已移动本句',home:'已还原句首',place:'已放置呼吸',remove:'已移出呼吸'})[which]);
+    }catch(error){rhythmShow(error.message);}
+    finally{rhythmBusy=false;rhythmDialog.querySelector('.rhythm-body').inert=false;rhythmDialog.querySelector('.modal-heading button').disabled=false;}
+  }
+  for(const id of ['prev','next','head','peek','seek','edit','move','home','record','place','remove'])$('rhythm-'+id).onclick=()=>rhythmAction(id).catch(error=>rhythmShow(error.message));
+  rhythmDialog.oncancel=e=>{if(rhythmBusy)e.preventDefault();};
+  rhythmDialog.onclose=()=>{rhythmView=null;$('rhythm-picture').removeAttribute('src');};
   let retakeView=null,retakeBusy=false;
   const retakeModal=$('script-retake');
   function showRetake(note){
