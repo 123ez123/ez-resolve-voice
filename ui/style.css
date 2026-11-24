@@ -401,3 +401,12 @@ button.listen.playing,.script-takes button[aria-pressed="true"] {background:var(
 #script-dialog [data-generate-act]:not(:disabled){min-height:34px;padding-inline:12px;color:var(--accent-ink);background:var(--accent);font-weight:700}
 #script-next{color:var(--accent-text);border-color:var(--accent-border)}
 #script-dialog [data-preview-role]{margin:4px 6px 4px 0}
+.cast-portrait{display:inline-block;flex:none;width:22px;height:22px;border-radius:50%;background-color:var(--panel);background-image:url("cast-portraits.png");background-size:400% 200%;background-repeat:no-repeat}
+.portrait-0{background-position:0 0}.portrait-1{background-position:33.333333% 0}.portrait-2{background-position:66.666667% 0}.portrait-3{background-position:100% 0}
+.portrait-4{background-position:0 100%}.portrait-5{background-position:33.333333% 100%}.portrait-6{background-position:66.666667% 100%}.portrait-7{background-position:100% 100%}
+.cast-choice .portrait-cycle{display:grid;justify-items:center;gap:2px;flex:none;background:transparent;color:var(--muted);padding:2px 3px;border-color:transparent}
+.portrait-cycle .cast-portrait{width:34px;height:34px}
+.portrait-cycle small{font-size:10px;white-space:nowrap}
+.cast-choice .portrait-cycle:hover{color:var(--accent-text);border-color:var(--accent-border)}
+.cast-choice .cast-name{flex:1}
+.cast-choice:has(.portrait-cycle) select{max-width:54%}

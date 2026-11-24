@@ -65,6 +65,7 @@ if(primary)app.whenReady().then(async()=>{
   });
   const handlers={
     scriptStop:p=>engine.stopScript(p.id),
+    scriptSetPortrait:p=>engine.scripts.setPortrait(p),
     scriptVoiceHistory:()=>engine.scripts.recentVoices(),
     scriptVoicePreview:p=>engine.providers.voicePreview(p.voiceId),
     scriptList:()=>engine.scripts.drafts.map(({id,title})=>({id,title})),

@@ -5,6 +5,19 @@
   let selected = new Set(), filter = '', choices = new Map(), voiceMap = new Map();
   let playing = null, playbackId=0, sequence=[], contextRow=null, gapTimer;
   const roleSettings=new Map();
+  const portraitLabels=['女孩','青年女性','中年女性','老年女性','男孩','青年男性','中年男性','老年男性'];
+  function portraitIndex(name){
+    const saved=scene?.portraits?.find(item=>item.speaker===name);
+    if(saved&&Number.isInteger(saved.index)&&portraitLabels[saved.index])return saved.index;
+    // 未选时给同名角色稳定的视觉标记；不从角色名判断演员年龄或性别。
+    let hash=0;for(const c of name)hash=(hash*31+c.codePointAt(0))>>>0;
+    return hash%portraitLabels.length;
+  }
+  function portrait(name){return '<span aria-hidden="true" class="cast-portrait portrait-'+portraitIndex(name)+'"></span>';}
+  function portraitButton(name){
+    const label=portraitLabels[portraitIndex(name)];
+    return '<button type="button" class="portrait-cycle" data-portrait-role="'+esc(name)+'" title="当前头像：'+label+'，点击循环切换" aria-label="'+esc(name+'的头像：'+label+'，换下一张')+'">'+portrait(name)+'<small>换头像</small></button>';
+  }
   let voiceHistory=[],previewRole='',previewUrl='';
   function setEdited(value){
     dirty=value;
@@ -96,7 +109,7 @@
       for(const {speaker,voiceId} of voiceHistory)if(!reuse.has(voiceId))reuse.set(voiceId,speaker);
       const custom=chosen&&!voices.some(v=>v.id===chosen)&&!reuse.has(chosen);
       const reused=[...reuse].map(([id,role])=>'<option value="'+esc(id)+'" '+(id===chosen?'selected':'')+'>'+esc(role+' · '+(voices.find(v=>v.id===id)?.name||id))+'</option>').join('');
-      return '<div class="field"><div class="cast-choice"><button type="button" class="cast-name" data-filter-role="'+esc(n)+'" aria-label="只看'+esc(n)+'的对白" aria-pressed="'+(n===filter)+'" title="筛选此角色，再点一次显示全部">'+esc(n)+' <small>'+counts.get(n)+'</small></button><select aria-label="'+esc(n)+'的音色" data-voice-for="'+esc(n)+'"><option value="">选择角色声音</option>'+
+      return '<div class="field"><div class="cast-choice">'+portraitButton(n)+'<button type="button" class="cast-name" data-filter-role="'+esc(n)+'" aria-label="只看'+esc(n)+'的对白" aria-pressed="'+(n===filter)+'" title="筛选此角色，再点一次显示全部">'+esc(n)+' <small>'+counts.get(n)+'</small></button><select aria-label="'+esc(n)+'的音色" data-voice-for="'+esc(n)+'"><option value="">选择角色声音</option>'+
         voices.filter(v=>!reuse.has(v.id)).map(v=>'<option value="'+esc(v.id)+'" '+(v.id===chosen?'selected':'')+'>'+esc(v.name)+'</option>').join('')+
         (reused?'<optgroup label="复用角色音色">'+reused+'</optgroup>':'')+'<option value="custom" '+(custom?'selected':'')+'>输入 Voice ID…</option></select></div>'+
         '<button type="button" data-preview-role="'+esc(n)+'">▶ 试听音色</button><button data-enter-voice="'+esc(n)+'" type="button" class="text-button enter-voice" aria-label="为'+esc(n)+'粘贴音色 ID">粘贴音色 ID</button><input aria-label="'+esc(n)+' 的音色 ID" data-speaker="'+esc(n)+'" placeholder="粘贴 Voice ID" '+(custom?'':'hidden')+' value="'+esc(chosen)+'"><details class="role-tuning"><summary>声音精调</summary>'+[['stability','稳定度'],['similarity_boost','音色相似度']].map(([key,label])=>'<label>'+label+' <output>'+Math.round(tuning[key]*100)+'%</output><input type="range" data-tuning="'+key+'" data-role="'+esc(n)+'" aria-label="'+esc(n+' '+label)+'" min="0" max="100" step="1" value="'+Math.round(tuning[key]*100)+'"></label>').join('')+'<button data-reset-role="'+esc(n)+'" type="button">用平台默认值</button></details></div>';
@@ -157,7 +170,7 @@
       const id = esc(row.id);
       return '<article class="script-line" data-id="'+id+'"><div class="script-speaker">'+
         '<input type="checkbox" aria-label="选中本句" data-pick '+(selected.has(row.id)?'checked':'')+'>'+
-        '<span class="script-number">'+String(scene.rows.indexOf(row)+1).padStart(2,'0')+'</span><input data-field="speaker" aria-label="角色" maxlength="64" value="'+esc(row.speaker)+'"></div>'+
+        portrait(row.speaker)+'<span class="script-number">'+String(scene.rows.indexOf(row)+1).padStart(2,'0')+'</span><input data-field="speaker" aria-label="角色" maxlength="64" value="'+esc(row.speaker)+'"></div>'+
         '<textarea data-field="text" aria-label="台词" maxlength="4000" rows="1">'+esc(row.text)+'</textarea>'+
         director.shell(row,'<div class="script-direction"><span>手写演法</span><input aria-label="情绪与表演" data-field="direction" maxlength="240" placeholder="如：压低声音，句尾别哭出来" value="'+esc(row.direction)+'">'+
         '<select data-field="cue" aria-label="演法标签" title="选择送给 ElevenLabs 的演法标签"><option value="">按指导</option>'+Object.entries(cues).map(([key,label])=>'<option value="'+key+'" '+(row.cue===key?'selected':'')+'>'+label+'</option>').join('')+'</select></div>')+
@@ -355,6 +368,18 @@
   $('script-filter').onchange=()=>{filterRole($('script-filter').value);};
   $('script-all').onchange=()=>{for(const r of visible())$('script-all').checked?selected.add(r.id):selected.delete(r.id);renderRows();};
   $('script-roles').onclick=e=>{
+    const cycle=e.target.closest('[data-portrait-role]');
+    if(cycle)return guard(async()=>{
+      const speaker=cycle.dataset.portraitRole,index=(portraitIndex(speaker)+1)%portraitLabels.length;
+      if(![...savedLines.values()].some(saved=>saved.speaker===speaker))await save();
+      scene.portraits=await request('scriptSetPortrait',{id:scene.id,speaker,index});
+      renderRoles();
+      // 只替换对白行里的图片，保留演法面板、试听版本和当前滚动位置。
+      for(const row of $('script-lines').children){
+        if(row.querySelector('[data-field=speaker]').value===speaker)row.querySelector('.cast-portrait').className='cast-portrait portrait-'+index;
+      }
+      message('已保存「'+speaker+'」的头像 · '+portraitLabels[index]);
+    })().then(()=>[...$('script-roles').querySelectorAll('[data-portrait-role]')].find(b=>b.dataset.portraitRole===cycle.dataset.portraitRole)?.focus({preventScroll:true}));
     const preview=e.target.closest('[data-preview-role]');
     if(preview){
       const role=preview.dataset.previewRole,id=voiceMap.get(role),same=role===previewRole;
