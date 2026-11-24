@@ -14,6 +14,9 @@ test('剧本表演独立持久化，旧定版保留，重录与改词区分，�
   assert.equal(reopened.rows[0].revision,rev);assert.equal(reopened.rows[0].performance.id,'actor');
   const input=()=>e.scripts.prepare(captured,[r])[0].p;
   assert.equal(input().performanceId,'actor');assert.equal(input().voiceId,'voice-A');
+  assert.equal(input().tuning,undefined);
+  captured.voices[0].tuning={stability:0.45,similarity_boost:0.92};
+  assert.deepEqual(input().tuning,captured.voices[0].tuning);
   e.scripts.performanceMode({id:s.id,rowId:r.id,revision:s.revision,enabled:false});assert.equal(input().model,'eleven_v4');
   e.scripts.performanceMode({id:s.id,rowId:r.id,revision:s.revision,enabled:true});
   captured.voices[0].voiceId='voice-B';assert.equal(input().voiceId,'voice-B');
@@ -25,6 +28,10 @@ test('ElevenLabs 表演接口只发送选定角色和录音，不让剧本标签
   const p={kind:'script',provider:'eleven',model:'eleven_multilingual_sts_v2',text:'回来。',performanceText:'回来。',voiceId:'A',performanceFile:file,preserveEmotion:true,outputFormat:'mp3_44100_128'};
   assert.equal((await client.synthesize(p)).toString(),'abc');assert.match(sent.url,/\/voice-changer\/A\?output_format=mp3_44100_128$/);
   assert.equal(sent.opt.body.get('remove_background_noise'),'true');assert.equal(sent.opt.body.get('model_id'),p.model);assert.equal(await sent.opt.body.get('audio').text(),'test bytes');assert.equal(sent.opt.body.has('text'),false);
+  assert.equal(sent.opt.body.has('voice_settings'),false);
+  const tuning={stability:0.45,similarity_boost:0.92};
+  await client.synthesize({...p,tuning});
+  assert.deepEqual(JSON.parse(sent.opt.body.get('voice_settings')),tuning);
   await assert.rejects(client.synthesize({...p,text:'别走。'}),/一致/);
 });
 test('句内静音逐采样增减，原文件、字和总长度保留，挡下切字和末尾截音',t=>{
