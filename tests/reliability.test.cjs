@@ -73,6 +73,18 @@ test('桥接心跳写盘失败不会逃出定时器，会关闭连接并通知�
  fs.renameSync=(a,b)=>{if(b===path.join(c.dir,'alive.json'))throw Error('磁盘满');return rename(a,b);};try{assert.doesNotThrow(()=>c.heartbeat());}finally{fs.renameSync=rename;}
  assert.equal(c.closed,true);assert.equal(reported,1);assert.ok(e.storageError);await assert.rejects(c.root.GetProjectManager(),/连接已关闭/);c.heartbeat();assert.equal(reported,1);
 });
+test('短暂的心跳文件共享冲突可恢复，持续冲突在宿主超时前关闭',t=>{
+ const {dir}=fixture(t),{LuaClient}=require('../lib/lua-client.cjs');
+ const c=new LuaClient(dir);t.after(()=>c.close());
+ const rename=fs.renameSync,now=Date.now();let locked=true;
+ t.mock.method(fs,'renameSync',(a,b)=>{
+   if(locked&&b===path.join(c.dir,'alive.json'))throw Object.assign(Error('共享冲突'),{code:'EPERM'});
+   return rename(a,b);
+ });
+ c.heartbeat();assert.equal(c.closed,false);
+ locked=false;c.heartbeat();assert.equal(c.closed,false);
+ locked=true;t.mock.method(Date,'now',()=>now+15000);c.heartbeat();assert.equal(c.closed,true);
+});
 test('音色创建前保存失败不会卡住上传；成功后的保存失败仍保留音色 ID',async t=>{
  const {e,rows}=fixture(t),role={id:'role',name:'角色',reference:{file:rows[0].sourceFile}};e.store.data.roles=[role];const payload={roleId:'role',options:{provider:'fish'}};let calls=0,fail=false;const save=e.store.save.bind(e.store);
  e.providers.clone=async(_p,o)=>{await o.onSubmitting();calls++;return {voiceId:'created'};};e.store.save=()=>{throw Error('故障');};await assert.rejects(e.cloneRole(payload),/保存失败/);assert.equal(calls,0);assert.equal(role.cloning,undefined);

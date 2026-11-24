@@ -65,6 +65,8 @@ if(primary)app.whenReady().then(async()=>{
   });
   const handlers={
     scriptStop:p=>engine.stopScript(p.id),
+    scriptVoiceHistory:()=>engine.scripts.recentVoices(),
+    scriptVoicePreview:p=>engine.providers.voicePreview(p.voiceId),
     scriptList:()=>engine.scripts.drafts.map(({id,title})=>({id,title})),
     scriptOpen:p=>engine.scripts.get(p.id),
     scriptAnalyze:p=>engine.scripts.analyze(p),
@@ -82,7 +84,7 @@ if(primary)app.whenReady().then(async()=>{
       if(!job)throw Error('找不到此场录音');
       const p=job.params;return {outputFormat:p.outputFormat||'mp3_44100_128',sourceAudio:job.sourceAudio,taggedText:job.pauseEdit?'本地停顿调整 · 距句首 '+job.pauseEdit.frameOffset+' 帧，停顿增减 '+job.pauseEdit.delta+' 帧 · '+p.text:p.performanceId?'按本句实录表演 · '+p.text:p.taggedText||[p.cue,p.direction].filter(Boolean).map(t=>'['+t+'] ').join('')+p.text,score:p.score||null,tuning:p.tuning||null};
     },
-    scriptJobs:p=>engine.store.data.jobs.filter(j=>j.sessionId===p.id&&j.params.kind==='script').map(({id,rowId,status,stage,error,submissionPending,revision,params,takeNumber})=>({id,rowId,status,stage,error,submissionPending,revision,takeNumber,text:params.text,speaker:params.speaker,voiceId:params.voiceId})),
+    scriptJobs:p=>engine.store.data.jobs.filter(j=>j.sessionId===p.id&&j.params.kind==='script').map(({id,rowId,status,stage,error,submissionPending,revision,params,takeNumber})=>({id,rowId,status,stage,error,submissionPending,revision,takeNumber,performanceId:params.performanceId||'',text:params.text,speaker:params.speaker,voiceId:params.voiceId})),
     manageLibrary:p=>engine.manageLibrary(p),
     retryStorage:()=>engine.retryStorage(),
     exportRecovery:async()=>{

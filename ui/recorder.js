@@ -49,7 +49,7 @@ window.createPerformanceRecorder=({request,onSaved})=>{
       document.querySelectorAll('audio').forEach(a=>a.pause());message('正在连接麦克风…');
       await request('prepareRecording');if(own!==generation||!dialog.open){void request('endRecording').catch(()=>{});return;}
       const deviceId=el('record-device').value;
-      const incoming=await navigator.mediaDevices.getUserMedia({audio:{...(deviceId?{deviceId:{exact:deviceId}}:{}),channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
+      const incoming=await navigator.mediaDevices.getUserMedia({audio:{...(deviceId?{deviceId:{exact:deviceId}}:{}),channelCount:1,echoCancellation:true,noiseSuppression:false,autoGainControl:false},video:false});
       // 用户可能在权限弹窗期间已取消；迟到的麦克风流必须立即关闭。
       if(own!==generation||!dialog.open){incoming.getTracks().forEach(t=>t.stop());return;}
       stream=incoming;void devices().catch(()=>{});

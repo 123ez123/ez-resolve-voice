@@ -32,6 +32,7 @@ async function setup(page,{whole=false,openSession=true}={}){
  if(method==='cancel'){state.jobs=state.jobs.map(j=>['running','queued'].includes(j.status)?{...j,status:'cancelled'}:j);listener(state);return {};}
 
  if(method==='preparePerformance'){const s=target;for(const r of s.rows)r.selected=false;for(const cid of p.clipIds){let r=s.rows.find(x=>x.kind==='performance'&&x.clipId===cid);if(!r){const c=s.clips.find(x=>x.id===cid);r={...row,id:'performance-'+cid,clipId:cid,kind:'performance',eventType:p.eventType,binding:c.binding,text:'',originalText:'',overrides:{}};s.rows.push(r);}r.selected=true;}listener(state);return {started:true};}
+ if(method==='scriptVoiceHistory')return [];
  if(method==='prepareRecording'){if(window.denyRecording)throw Error('麦克风权限未开启');return {ready:true};}
  if(method==='endRecording'||method==='openProviderKey')return {};
  if(method==='savePerformance'){window.recordedBytes=Array.from(new Uint8Array(p.bytes));if(window.failRecordingSave)throw Error('磁盘写入失败，可重试保存');const r=target.rows.find(r=>r.id===p.rowId);if(r.revision!==p.revision)throw Error('录音期间台词已改变');r.performance={id:'recorded',duration:1.5,text:r.text,file:'/recording.wav',enabled:true};r.revision++;listener(state);return r.performance;}

@@ -24,7 +24,7 @@ test('ElevenLabs 表演接口只发送选定角色和录音，不让剧本标签
   let sent;const client=new Providers({get:()=> 'test',redact:String},{fetchImpl:async(url,opt)=>{sent={url,opt};return new Response(Buffer.from('abc'));}});
   const p={kind:'script',provider:'eleven',model:'eleven_multilingual_sts_v2',text:'回来。',performanceText:'回来。',voiceId:'A',performanceFile:file,preserveEmotion:true,outputFormat:'mp3_44100_128'};
   assert.equal((await client.synthesize(p)).toString(),'abc');assert.match(sent.url,/\/voice-changer\/A\?output_format=mp3_44100_128$/);
-  assert.equal(sent.opt.body.get('model_id'),p.model);assert.equal(await sent.opt.body.get('audio').text(),'test bytes');assert.equal(sent.opt.body.has('text'),false);
+  assert.equal(sent.opt.body.get('remove_background_noise'),'true');assert.equal(sent.opt.body.get('model_id'),p.model);assert.equal(await sent.opt.body.get('audio').text(),'test bytes');assert.equal(sent.opt.body.has('text'),false);
   await assert.rejects(client.synthesize({...p,text:'别走。'}),/一致/);
 });
 test('句内静音逐采样增减，原文件、字和总长度保留，挡下切字和末尾截音',t=>{
