@@ -124,3 +124,21 @@ test('窄窗导演可看情绪、选音色、设停顿，按全场原序将不�
   await expect(page.locator('#script-status')).toContainText('2 条角色轨 · 新增 2 句');
   expect(await page.locator('#script-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
 });
+
+test('本场分别显示三句处理中和两句排队',async({page})=>{
+  await setup(page,{openSession:false});
+  await page.evaluate(()=>{
+    const base=ez.request;
+    const rows=Array.from({length:5},(_,i)=>({id:'r'+i,speaker:'甲',text:'台词'+i,revision:0}));
+    const scene={id:'s',title:'并发测试',revision:0,source:'',voices:[],rows};
+    ez.request=async(method,p)=>{
+      if(method==='scriptList')return [scene];
+      if(method==='scriptOpen')return scene;
+      if(method==='scriptJobs')return rows.map((row,i)=>({id:'j'+i,rowId:row.id,status:i<3?'running':'queued'}));
+      return base(method,p);
+    };
+  });
+  await page.locator('#script-open').click();await page.locator('#script-scenes').selectOption('s');
+  await expect(page.locator('#script-ready')).toContainText('3 句处理中 · 2 句排队');
+  await expect(page.locator('#script-stop')).toBeVisible();
+});

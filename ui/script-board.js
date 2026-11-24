@@ -256,8 +256,9 @@
     $('script-fill').title=ready===scene.rows.length?'从当前播放头按剧本顺序排列，每个角色一条轨道':'还需完成 '+(scene.rows.length-ready)+' 句当前版本';
     if(next)$('script-next').textContent=next.label;
     if(running){
-      const count=jobs.filter(j=>['queued','running'].includes(j.status)).length;
-      $('script-ready').textContent+=' · '+count+' 句处理中';
+      const active=jobs.filter(j=>j.status==='running').length;
+      const queued=jobs.filter(j=>j.status==='queued').length;
+      $('script-ready').textContent+=' · '+active+' 句处理中'+(queued?' · '+queued+' 句排队':'');
     }
     $('script-stop').hidden=!jobs.some(j=>['queued','running'].includes(j.status));
   }

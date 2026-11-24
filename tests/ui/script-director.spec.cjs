@@ -10,7 +10,7 @@ for(const width of [390,1200])test('角色连续性、点词移位、旧版保�
  });
  await page.locator('#script-open').click();await page.locator('#script-scenes').selectOption('s');
  await page.locator('#script-eleven-library').click();expect(await page.evaluate(()=>window.openedVoiceLibrary)).toBe(true);
- await page.getByRole('button',{name:'为甲粘贴音色 ID'}).click();const voice=page.getByRole('textbox',{name:'甲 的音色 ID'});await expect(voice).toBeFocused();await expect(voice).toHaveValue('A');await voice.fill('externalVoice123');await page.locator('#script-save').click();await expect(voice).toHaveValue('externalVoice123');await expect(page.locator('[data-voice-for=乙]')).toHaveValue('');
+ await page.getByRole('button',{name:'为甲粘贴音色 ID'}).click();const voice=page.getByRole('textbox',{name:'甲 的音色 ID'});await expect(voice).toBeFocused();await expect(voice).toHaveValue('A');await voice.fill('externalVoice123');await page.locator('#script-save').click();await expect(page.locator('[data-voice-for=甲]')).toHaveValue('externalVoice123');await expect(page.locator('[data-voice-for=乙]')).toHaveValue('');
  const row=page.locator('.script-line').first();await row.locator('.line-director summary').click();
  await expect(row.locator('[data-jump]')).toHaveCount(2);
  await row.locator('[data-suggest]').click();await expect(page.locator('#script-proposal pre')).toContainText('听到对方应答');await page.getByRole('button',{name:'放弃建议'}).click();await expect(row.locator('[data-family]')).toHaveValue('fear');
