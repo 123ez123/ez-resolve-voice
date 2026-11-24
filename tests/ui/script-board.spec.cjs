@@ -37,6 +37,34 @@ test('剧本从独立入口审稿、按角色生成、重新打开后沿用原�
  await expect(page.locator('.sentence')).toHaveCount(2);
  expect(await page.evaluate(()=>calls.some(c=>['scan','fill','generate','analyze'].includes(c.method)))).toBe(false);
 });
+test('新剧本底部直接导入按钮在换行后仍完整可见且可点击',async({page})=>{
+  await page.setViewportSize({width:402,height:742});
+  await setup(page,{openSession:false});
+  await page.evaluate(()=>{
+    const prior=ez.request;
+    ez.request=async(method,p)=>{
+      if(method==='scriptList')return [{id:'existing',title:'旧场次'}];
+      if(method==='scriptAnalyze')throw Error(p.manual?'直接导入已响应':'单场剧本为空或超过 12000 字');
+      return prior(method,p);
+    };
+  });
+  await page.locator('#script-open').click();
+  await page.locator('#script-analyze').click();
+  await expect(page.locator('#script-status')).toContainText('单场剧本为空');
+  const manual=page.locator('#script-manual');
+  for(const viewport of [{width:402,height:742},{width:390,height:550},{width:960,height:720}]){
+    await page.setViewportSize(viewport);
+    const layout=await manual.evaluate(el=>{
+      const rect=el.getBoundingClientRect(),body=el.closest('.script-body');
+      return {bottom:rect.bottom,edge:Math.min(innerHeight,body.getBoundingClientRect().bottom),scroll:body.scrollTop};
+    });
+    expect(layout.scroll).toBe(0);
+    expect(layout.edge-layout.bottom).toBeGreaterThanOrEqual(8);
+    await expect(manual).toBeInViewport({ratio:1});
+  }
+  await page.setViewportSize({width:402,height:742});
+  await manual.click();await expect(page.locator('#script-status')).toHaveText('直接导入已响应');
+});
 test('窄窗能打开剧本和设置并保存 DeepSeek 凭据',async({page})=>{
  await page.setViewportSize({width:390,height:700});
  await setup(page,{openSession:false});

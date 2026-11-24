@@ -210,6 +210,8 @@ body .topbar {background:var(--surface);border-color:var(--border)}
 .mode-strip .context-band code {margin-left:8px;white-space:nowrap}
 #script-dialog[open] {background:var(--surface)}
 #script-dialog .script-body {gap:10px;padding:10px 18px 0}
+body.is-script:not(.has-script-scene) #script-dialog .script-body {padding-bottom:12px}
+.script-input-tools #script-manual {min-height:32px;line-height:1.4}
 .scene-navigation {align-items:center;gap:8px;padding-bottom:9px;border-bottom:1px solid var(--border)}
 .scene-navigation .scene-choice {flex:0 1 auto;min-width:0;display:flex;flex-direction:row;align-items:center;gap:9px}
 .scene-choice span {flex:none}.scene-choice select {max-width:36ch}
