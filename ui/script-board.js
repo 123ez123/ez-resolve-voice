@@ -42,11 +42,15 @@
     const same=contextRow===row.id;stopSound();if(same){renderTakes();return;}
     const i=scene.rows.indexOf(row),around=scene.rows.slice(Math.max(0,i-1),i+2),parts=[];
     for(const r of around){
-      const takes=jobs.filter(j=>j.rowId===r.id&&j.status==='complete'),take=takes.find(j=>j.id===(choices.get(r.id)||r.adoption?.jobId))||takes[0];
+      const takes=jobs.filter(j=>j.rowId===r.id&&j.status==='complete');
+      const take=r===row
+        ? takes.find(j=>j.id===(choices.get(r.id)||r.adoption?.jobId))||takes[0]
+        : approvedTake(r,takes);
+      if(r!==row&&takes.length&&!take)throw Error('请先为邻句「'+r.text+'」采用与当前台词和音色一致的版本');
       if(!take){if(r===row)throw Error('请先试配本句');continue;}
-      parts.push({id:take.id,gap:parts.length?r.leadSeconds||0:0});
+      parts.push({id:take.id,label:r.speaker+' V'+(take.takeNumber||takes.length-takes.indexOf(take)),gap:parts.length?r.leadSeconds||0:0});
     }
-    contextRow=row.id;sequence=parts;message('前后文试听 · '+parts.length+' 句');return playNext(playbackId);
+    contextRow=row.id;sequence=parts;message('剧本连听 · '+parts.map(p=>p.label).join(' → '));return playNext(playbackId);
   }
   function guard(fn) {
     return async () => {
@@ -149,14 +153,15 @@
     for(const el of $('script-lines').children){const locked=scene.rows.find(r=>r.id===el.dataset.id)?.scoreLocked;el.querySelectorAll('[data-field=direction],[data-field=cue]').forEach(e=>e.disabled=!!locked);}
     renderTakes();
   }
+  function approvedTake(row,takes){
+    if(savedLines.get(row.id)?.take!==takeFields(row))return null;
+    const voice=voiceMap.get(row.speaker);
+    if(row.adoption)return row.adoption.revision===row.revision&&takes.find(j=>j.id===row.adoption.jobId&&j.voiceId===voice);
+    const valid=takes.filter(j=>j.revision===row.revision&&j.voiceId===voice);
+    return valid.length===1?valid[0]:null;
+  }
   function fillChoices(){
-    return scene.rows.map(row=>{
-      const takes=jobs.filter(j=>j.rowId===row.id&&j.status==='complete');
-      // 试听切换不决定成片。没有手选定版时沿用唯一合适的录音，多版须点采用。
-      const valid=takes.filter(j=>j.revision===row.revision&&j.voiceId===voiceMap.get(row.speaker));
-      const pick=row.adoption?takes.find(j=>j.id===row.adoption.jobId&&row.adoption.revision===row.revision):valid.length===1?valid[0]:null;
-      return savedLines.get(row.id)?.take===takeFields(row)&&pick&&pick.voiceId===voiceMap.get(row.speaker)?pick.id:null;
-    });
+    return scene.rows.map(row=>approvedTake(row,jobs.filter(j=>j.rowId===row.id&&j.status==='complete'))?.id||null);
   }
   function renderTakes() {
     const rowsById = new Map(scene.rows.map(r=>[r.id,r]));
@@ -394,8 +399,11 @@
     $('rhythm-picture').hidden=!state.picture;if(state.picture)$('rhythm-picture').src=state.picture;
     $('rhythm-empty').textContent=state.picture?'':state.pictureMessage;
     $('rhythm-record').disabled=state.breathStart!==null;$('rhythm-place').disabled=!stored&&state.breathStart===null;
-    $('rhythm-remove').disabled=state.breathStart===null&&!state.pendingBreath;$('rhythm-home').disabled=state.home===state.lineStart;
-    $('rhythm-status').textContent=[note,offset<0?'提前 '+(-offset)+' 帧':offset>0?'延后 '+offset+' 帧':'当前句首',state.breathStart===null?'':('呼吸距句首 '+(state.breathStart-state.lineStart)+' 帧')].filter(Boolean).join(' · ');
+    const canMove=state.capabilities?.move!==false;
+    $('rhythm-move').disabled=!canMove;
+    if(!canMove&&state.breathStart!==null)$('rhythm-place').disabled=true;
+    $('rhythm-remove').disabled=state.breathStart===null&&!state.pendingBreath;$('rhythm-home').disabled=!canMove||state.home===state.lineStart;
+    $('rhythm-status').textContent=[note,canMove?'':'当前达芬奇不支持脚本移动剪点，可用监看器定位',offset<0?'提前 '+(-offset)+' 帧':offset>0?'延后 '+offset+' 帧':'当前句首',state.breathStart===null?'':('呼吸距句首 '+(state.breathStart-state.lineStart)+' 帧')].filter(Boolean).join(' · ');
   }
   async function openRhythm(row){
     const query={id:scene.id,rowId:row.id,revision:scene.revision},state=await request('scriptRetake',{...query,action:'rhythmOpen'});

@@ -11,6 +11,27 @@ async function fakeMic(page){
     };
   });
 }
+test('重录遇到麦克风故障后仍可试听并保存上一条原始录音',async({page})=>{
+  await page.addInitScript(()=>{
+    const create=URL.createObjectURL.bind(URL);
+    URL.createObjectURL=blob=>{window.previewBlob=blob;return create(blob);};
+  });
+  await fakeMic(page);await setup(page);await reveal(page,'[data-record="r"]');
+  await page.locator('[data-record="r"]').click();
+  await page.locator('#record-start').click();
+  await expect(page.locator('#record-time')).toHaveText('00:01');
+  await page.locator('#record-stop').click();
+  const player=page.locator('#record-preview');
+  await expect(player).toBeVisible();
+  const original=await page.evaluate(async()=>Array.from(new Uint8Array(await previewBlob.arrayBuffer())));
+  await page.evaluate(()=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('busy','NotReadableError');};});
+  await page.locator('#record-start').click();
+  await expect(page.locator('#record-message')).toContainText('麦克风无法读取');
+  await expect(player).toBeVisible();
+  await page.locator('#record-save').click();
+  await expect(page.locator('#record-dialog')).not.toBeVisible();
+  expect(await page.evaluate(()=>Array.from(recordedBytes))).toEqual(original);
+});
 test('逐句真实 MediaRecorder 录制、试听、重录、保存；原词与角色库保持独立',async({page})=>{
   await fakeMic(page);await setup(page);await reveal(page,'#provider');await page.locator('#provider').selectOption('volc');await reveal(page,'[data-record="r"]');await page.locator('[data-record="r"]').click();expect(await page.evaluate(()=>micRequests)).toBe(0);
   await page.locator('#record-device').selectOption('test-mic');await page.locator('#record-start').click();await expect(page.locator('#record-stop')).toBeEnabled();

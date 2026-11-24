@@ -46,4 +46,16 @@ test('同句原版及返修一起移位，同轨冲突、锁轨和过期剪点�
   locked=true;await assert.rejects(move(100,92),/锁定/);locked=false;collision=true;await assert.rejects(move(100,92),/同轨/);collision=false;await assert.rejects(move(99,92),/已经移动/);assert.equal(writes,0);
   failSave=true;await assert.rejects(move(100,92),/保存失败/);assert.equal(plan.rhythm.r.pending,92);failSave=false;
   await move(100,92);assert.equal(writes,1);assert.equal(plan.rhythm.r.pending,undefined);await move(92,100);assert.equal(writes,2);
+  // 宿主在写入时拒绝且所有剪点仍在原位，新一轮回填无需等待恢复。
+  tl.MoveItems=()=>false;
+  await assert.rejects(move(100,91),/未能移动/);assert.equal(plan.rhythm.r.pending,undefined);
+  delete tl.MoveItems;delete tl.ExportThumbnails;
+  await assert.rejects(move(100,91),/不支持脚本移动/);assert.equal(plan.rhythm.r.pending,undefined);
+  // 模拟 0.10.1 已经保存的失败记录。重开对画面只读核对并修复工作台，不改时间线。
+  plan.rhythm.r.pending=91;
+  const found=new Map(clips.map((c,i)=>[c.node,{...c,track:i+1,item:c}]));
+  const opened=await Rhythm.run({...base,found,original:found.get('a')},{action:'rhythmOpen'});
+  assert.equal(plan.rhythm.r.pending,undefined);
+  assert.deepEqual(opened.capabilities,{move:false,picture:false});
+  assert.equal(opened.lineStart,100);assert.match(opened.pictureMessage,/监看器/);
 });

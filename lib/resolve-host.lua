@@ -40,8 +40,12 @@ while true do
         local request,_,err=json.decode(raw)
         if request and type(request.id)=='string' and request.id:match('^[a-f0-9%-]+$') then
             local ok,value=pcall(function()
-                assert(allowed[request.method],'不支持的达芬奇方法：'..tostring(request.method))
                 local object=assert(objects[request.handle],'对象已失效')
+                -- JS 代理对任意方法名都返回函数，只有 Lua 宿主能辨认实际时间线接口。
+                if request.method=='EZRhythmCapabilities' then
+                    return {move=type(object.MoveItems)=='function',picture=type(object.ExportThumbnails)=='function'}
+                end
+                assert(allowed[request.method],'不支持的达芬奇方法：'..tostring(request.method))
                 local method=assert(object[request.method],'达芬奇版本不支持此方法')
                 local args=decode(request.args or {})
                 return encode(method(object,unpack(args)))

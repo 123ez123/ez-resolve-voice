@@ -11,13 +11,22 @@ async function openScene(page){
       window.actions.push({m,p});if(m==='scriptList')return [scene];if(m==='scriptOpen')return structuredClone(scene);
       if(m==='scriptJobs')return [{id:'old',status:'complete',rowId:'a',voiceId:'A',revision:0}];
       if(m==='scriptPerformanceMode'){scene.rows[0].performance.enabled=p.enabled;scene.revision++;return structuredClone(scene);}
-      if(m==='scriptRetake')return {projectId:'p',timelineId:'tl',activeId:'old',lineStart:51,home:51,frame:p.frame??51,first:0,timecode:'00:00:02:03',breathStart:null,pictureMessage:'该位置无画面'};
+      if(m==='scriptRetake')return {projectId:'p',timelineId:'tl',activeId:'old',lineStart:51,home:51,frame:p.frame??51,first:0,timecode:'00:00:02:03',breathStart:null,pictureMessage:'该位置无画面',capabilities:window.hostCapabilities};
       return previous(m,p);
     };
   });
   await page.locator('#script-open').click();await page.locator('#script-scenes').selectOption('stage');
 }
-test('逐句入口显示对应的台词和角色，只录本句且切回文字可逆',async({page})=>{
+test('缺少移动接口时保留监看器定位并在提交前禁用移动',async({page})=>{
+  await openScene(page);
+  await page.evaluate(()=>window.hostCapabilities={move:false,picture:false});
+  await page.locator('[data-rhythm]').click();
+  await expect(page.locator('#rhythm-move')).toBeDisabled();
+  await expect(page.locator('#rhythm-home')).toBeDisabled();
+  await expect(page.locator('#rhythm-seek')).toBeEnabled();
+  await expect(page.locator('#rhythm-status')).toContainText('不支持脚本移动');
+});
+test('逐句入口显示对应的台词和角色，只录本句且切回文字输入可逆',async({page})=>{
   await openScene(page);const rows=page.locator('.script-line');
   await expect(page.getByRole('button',{name:'我来演'})).toHaveCount(2);await rows.nth(1).getByRole('button',{name:'我来演'}).click();
   await expect(page.locator('#record-text')).toHaveText('知道了。');await expect(page.locator('#record-voice')).toContainText('乙');await page.locator('#record-close').click();
