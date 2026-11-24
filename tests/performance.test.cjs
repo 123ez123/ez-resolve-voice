@@ -1,3 +1,4 @@
+const {ffmpeg,ffprobe}=require('./audio-runtime.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {Engine}=require('../lib/engine.cjs'),{Providers}=require('../lib/providers.cjs'),{MicrophoneGate}=require('../lib/microphone.cjs'),{providerLink}=require('../lib/provider-links.cjs'),{Performances}=require('../lib/performance.cjs'),{Media}=require('../lib/media.cjs');
 function fixture(t){
@@ -60,9 +61,9 @@ test('密钥入口固定白名单，站点匹配当前选择，不接受用户 U
   assert.throws(()=>providerLink({provider:'https://bad.invalid'}));assert.throws(()=>providerLink({provider:'runninghub',site:'other'}));assert.throws(()=>providerLink({provider:'__proto__'}));
 });
 test('真实 WebM 转 WAV、空声音与大小限制，错误不留下半个录音文件',async t=>{
-  const root=path.resolve(__dirname,'..');if(!fs.existsSync(path.join(root,'runtime/ffmpeg'))){t.skip('CI 未包含本机音频组件');return;}
+  if(!fs.existsSync(ffmpeg)){t.skip('CI 未包含本机音频组件');return;}
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ez-real-rec-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
-  const media=new Media(path.join(root,'runtime/ffmpeg'),path.join(root,'runtime/ffprobe')),store=new Performances(dir,media);
+  const media=new Media(ffmpeg,ffprobe),store=new Performances(dir,media);
   const bytes=fs.readFileSync(path.join(__dirname,'fixtures/performance.webm'));const record=await store.save({bytes,mime:'audio/webm;codecs=opus',text:'测试表演'});assert.ok(record.duration>1);assert.ok(fs.existsSync(record.file));assert.equal((await media.probe(record.file)).channels,1);
   await assert.rejects(store.save({bytes:Buffer.alloc(16*1024*1024+1),mime:'audio/webm'}),/过大/);
   await assert.rejects(store.save({bytes:Buffer.from('invalid'),mime:'audio/webm'}));assert.equal(fs.readdirSync(store.dir).filter(x=>x.startsWith('.draft-')).length,0);

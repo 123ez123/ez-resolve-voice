@@ -1,3 +1,4 @@
+const {ffmpeg,ffprobe}=require('./audio-runtime.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
@@ -25,7 +26,7 @@ test('两人剧本分析、按角色生成、WAV、重启复用、版本和原�
    if(url.includes('deepseek'))return Response.json(reply(lines));
    return new Response(fs.readFileSync(path.join(__dirname,'fixtures/tone.mp3')));
  }});
- const media=new Media(path.resolve('runtime/ffmpeg'),path.resolve('runtime/ffprobe'));
+ const media=new Media(ffmpeg,ffprobe);
  const make=()=>new Engine({dir,vault,providers,media,bridge:{}});
  const engine=make();
  const scene=await engine.scripts.analyze({source,title:'走廊'});

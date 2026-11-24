@@ -3,7 +3,9 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const root=path.resolve(__dirname,'..'),version=require('../package.json').version,dist=path.join(root,'dist');fs.mkdirSync(dist,{recursive:true});
 function copy(from,to){fs.mkdirSync(path.dirname(to),{recursive:true});fs.cpSync(from,to,{recursive:true});}
 function files(dir,base=dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(x=>x.isDirectory()?files(path.join(dir,x.name),base):[path.relative(base,path.join(dir,x.name))]);}
-for(const target of ['macOS','Windows']){
+const targets=process.argv.length>2 ? process.argv.slice(2) : ['macOS','Windows'];
+if(targets.some(target=>!['macOS','Windows'].includes(target)))throw Error('打包平台应为 macOS 或 Windows');
+for(const target of targets){
   const name=`EZ-Voice-${version}-${target}`,stage=path.join(dist,name);fs.rmSync(stage,{recursive:true,force:true});fs.mkdirSync(stage);
   for(const f of ['manifest.xml','main.cjs','preload.cjs','lib','ui','使用说明.txt','验证记录.txt'])copy(path.join(root,f),path.join(stage,f));
   fs.writeFileSync(path.join(stage,'package.json'),JSON.stringify({name:'ez-resolve-voice',version,main:'main.cjs',private:true},null,2));
@@ -19,7 +21,8 @@ for(const target of ['macOS','Windows']){
   fs.writeFileSync(path.join(stage,'checksums.json'),JSON.stringify(Object.fromEntries(files(stage).map(f=>[f.split(path.sep).join('/'),crypto.createHash('sha256').update(fs.readFileSync(path.join(stage,f))).digest('hex')])),null,2));
   const archive=path.join(dist,name+'.zip');fs.rmSync(archive,{force:true});
   // 标准 ZIP UTF-8 标志让 Windows 解压器也能识别中文一键安装文件名。Python 只用于开发机打包。
-  execFileSync('python3',['-m','zipfile','-c',archive,name],{cwd:dist});
+  const python=process.env.PYTHON || (process.platform==='win32'?'python':'python3');
+  execFileSync(python,['-m','zipfile','-c',archive,name],{cwd:dist});
   const sha=crypto.createHash('sha256').update(fs.readFileSync(archive)).digest('hex');fs.writeFileSync(archive+'.sha256',sha+'  '+path.basename(archive)+'\n');
   console.log(JSON.stringify({platform:target,archive,MB:Math.round(fs.statSync(archive).size/1048576),sha256:sha}));
 }

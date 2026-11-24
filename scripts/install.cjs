@@ -19,7 +19,7 @@ function install({source=path.resolve(__dirname,'..'),platform=process.platform,
   base=base||(mac?'/Library/Application Support/Blackmagic Design/DaVinci Resolve':path.join(process.env.ProgramData||'C:\\ProgramData','Blackmagic Design','DaVinci Resolve','Support'));
   sdk=sdk||path.join(base,'Developer','Workflow Integrations','Examples','SamplePlugin','WorkflowIntegration.node');
   scriptsDir=scriptsDir||path.join(base,'Fusion','Scripts','Utility');
-  if(!fs.existsSync(sdk))throw Error('没有找到达芬奇 Studio 开发组件，请先安装 DaVinci Resolve Studio 21 或更新版本。');
+  if(!fs.existsSync(sdk))throw Error('没有找到达芬奇 Studio 开发组件，请先安装 DaVinci Resolve Studio 20.3.2 或更新版本。');
   verifyPackage(source);
   electron=electron||(mac?'/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/Applications/.hidden/Electron.app/Contents/MacOS/Electron':findElectron(path.join(process.env.ProgramFiles||'C:\\Program Files','Blackmagic Design','DaVinci Resolve')));
   if(!electron||!fs.existsSync(electron))throw Error('没有找到达芬奇内置 Electron 窗口组件。请检查 Studio 安装位置；自定义目录需使用 --electron 指定 Electron.exe。');
