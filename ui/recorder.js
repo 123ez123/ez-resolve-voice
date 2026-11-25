@@ -31,6 +31,18 @@ window.createPerformanceRecorder=({request,onSaved})=>{
     if(saving){message('正在保存，请稍候。');return;}
     generation++;starting=false;if(recorder&&recorder.state!=='inactive')recorder.stop();recorder=null;release();previousBlob=null;discardPreview();target=null;dialog.close();
   }
+  function requestClose(){
+    if(saving){message('正在保存，请稍候。');return;}
+    if(!recorder&&!blob){close();return;}
+    stop('已停止录音。可保存到本句，或放弃这条录音。');
+    el('record-discard').hidden=false;
+    message('录音还未保存。可保存到本句，或放弃这条录音。');
+    if(!el('record-save').disabled)el('record-save').focus();
+  }
+  el('record-discard').onclick=close;
+  window.addEventListener('beforeunload',event=>{
+    if(recorder||blob||saving){event.preventDefault();event.returnValue='';}
+  });
   async function devices(){
     const own=generation,list=await navigator.mediaDevices.enumerateDevices();
     if(own!==generation||!dialog.open)return;
@@ -41,7 +53,7 @@ window.createPerformanceRecorder=({request,onSaved})=>{
   }
   async function start(){
     if(starting||saving||recorder)return;
-    const own=++generation;starting=true;el('record-start').disabled=true;el('record-device').disabled=true;
+    const own=++generation;starting=true;el('record-discard').hidden=true;el('record-start').disabled=true;el('record-device').disabled=true;
     // 重录只暂时收起旧录音；设备拒绝、断开或编码失败时仍可试听和保存原字节。
     el('record-preview').pause();el('record-preview').hidden=true;el('record-save').disabled=true;el('record-previous').hidden=true;
     try{
@@ -73,12 +85,13 @@ window.createPerformanceRecorder=({request,onSaved})=>{
     }catch(e){if(own===generation){recorder=null;release();idle();message((({NotAllowedError:'麦克风权限未开启，请在系统设置允许后重试。',NotFoundError:'没有找到麦克风，请连接设备后重试。',NotReadableError:'麦克风无法读取，可能被其他软件占用。',OverconstrainedError:'所选麦克风已断开，请选择其他设备。'})[e.name]||e.message)+(blob?' 已保留上一条。':''));}}
     finally{if(own===generation)starting=false;}
   }
-  el('record-start').onclick=()=>void start();el('record-stop').onclick=()=>stop();el('record-close').onclick=close;
+  el('record-start').onclick=()=>void start();el('record-stop').onclick=()=>stop();el('record-close').onclick=requestClose;
+  dialog.addEventListener('close',()=>{el('record-discard').hidden=true;});
   el('record-previous').onclick=()=>{
     if(starting||recorder||saving||!previousBlob)return;
     const prior=previousBlob;previousBlob=null;showTake(prior);idle();message('已恢复上一条录音，可以试听或保存。');
   };
-  dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
+  dialog.addEventListener('cancel',e=>{e.preventDefault();requestClose();});
   el('record-save').onclick=async()=>{
     if(!blob||!target||saving)return;saving=true;el('record-save').disabled=true;el('record-start').disabled=true;message('正在保存到本机…');
     try{const done=afterSave||onSaved,record=await request(saveMethod,{...target,bytes:await blob.arrayBuffer(),mime:blob.type});saving=false;close();await done(record);}

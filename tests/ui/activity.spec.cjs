@@ -14,6 +14,7 @@ test('回填提示可打开操作记录，重开保留记录，默认关闭且�
  await expect(page.locator('#toast-message')).toContainText('已回填 1 句');await page.locator('#toast-history').click();await expect(page.locator('#activity-list')).toContainText('已回填 1 句');
  await page.locator('[aria-label="关闭操作记录"]').click();await page.reload();await expect(page.locator('#activity-dialog')).not.toBeVisible();await page.locator('#activity-open').click();await expect(page.locator('#activity-list')).toContainText('已回填 1 句');
  await page.locator('#activity-clear').click();await expect(page.locator('#activity-list')).toContainText('还没有操作记录');
+ await page.getByRole('button',{name:'撤销清空'}).click();await expect(page.locator('#activity-list')).toContainText('已回填 1 句');
 });
 test('部分回填失败显示准确数量与原因，不标成全部成功',async({page})=>{
  await setup(page);await page.evaluate(()=>{const original=ez.request;ez.request=async(m,p)=>m==='fill'?[{id:'j1',ok:true},{id:'j2',ok:false,error:'原片段已删除，请重新读取'}]:original(m,p);});
