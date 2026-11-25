@@ -43,6 +43,8 @@ test('输入草稿重开保留，规范对白优先本机导入，分析仍可�
   }));
   await page.reload();
   await page.locator('#script-open').click();
+  await page.locator('#script-source').fill('小齐：等一下。医生：我在。');
+  await expect(page.getByRole('button',{name:'分析剧本',exact:true})).toHaveClass(/primary/);
   await page.locator('#script-source').fill('小齐：等一下。\n医生：我在。');
   await page.locator('#script-name').fill('诊室');
   await page.reload();await page.locator('#script-open').click();

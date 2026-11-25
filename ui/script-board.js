@@ -383,7 +383,10 @@
     const source=$('script-source').value,title=$('script-name').value;
     const lines=source.split(/\r?\n/).filter(line=>line.trim());
     // 仅对格式明确的逐行对白提升直接导入；自由剧本继续优先分析。
-    const structured=lines.length>0&&lines.length<=200&&lines.every(line=>/^\s*[^：:\n]{1,64}[：:]\s*\S.{0,3999}\s*$/u.test(line));
+    const structured=lines.length>0&&lines.length<=200&&lines.every(line=>{
+      const parts=line.trim().split(/[：:]/u);
+      return parts.length===2&&parts[0].trim().length>0&&parts[0].length<=64&&parts[1].trim().length>0&&parts[1].trim().length<=4000;
+    });
     const manual=$('script-manual'),analyze=$('script-analyze');
     manual.classList.toggle('primary',structured);manual.classList.toggle('text-button',!structured);
     analyze.classList.toggle('primary',!structured);analyze.classList.toggle('text-button',structured);
