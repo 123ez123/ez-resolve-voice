@@ -102,7 +102,11 @@ if(primary)app.whenReady().then(async()=>{
     savePerformance:p=>engine.savePerformance(p),setPerformance:p=>engine.setPerformance(p),
     openElevenVoices:async()=>{await shell.openExternal('https://elevenlabs.io/app/voice-library');return {opened:true};},
     openProviderKey:async p=>{await shell.openExternal(providerLink(p));return {opened:true};},
-    state:()=>({...engine.state(),connectionError}),context:()=>engine.context(),timelines:()=>engine.timelines(),
+    state:()=>({...engine.state(),connectionError}),
+    context:async()=>{
+      try{return await engine.context();}
+      catch(error){if(error.code==='NO_TIMELINE')return {noTimeline:true};throw error;}
+    },timelines:()=>engine.timelines(),
     configure:p=>engine.configure(p),scan:p=>engine.scan(p),analyze:p=>engine.analyze(p),preparePerformance:p=>engine.preparePerformance(p),
     updateRow:p=>engine.updateRow(p),selectClip:p=>engine.selectClip(p),setClipVoice:p=>engine.setClipVoice(p),applyVoice:p=>engine.applyVoice(p),selectTake:p=>engine.selectTake(p),listReferences:p=>engine.listReferences(p),captureReference:p=>engine.captureReference(p),resumeJob:p=>engine.resumeJob(p),selectRows:p=>engine.selectRows(p),saveRole:p=>engine.saveRole(p),cloneRole:p=>engine.cloneRole(p),
     generate:p=>engine.generate(p),applyEmotion:p=>engine.applyEmotion(p),cancel:()=>engine.cancel(),translate:p=>engine.translate(p),fill:p=>engine.fill(p),mute:p=>engine.mute(p),
@@ -130,11 +134,17 @@ if(primary)app.whenReady().then(async()=>{
   });
   engine.on('change',state=>{if(!window.isDestroyed())window.webContents.send('ez:state',state);});
   window.on('close',event=>{if(!mayClose())event.preventDefault();});
+  window.webContents.on('will-prevent-unload',event=>{
+    const discard=dialog.showMessageBoxSync(window,{type:'warning',message:'还有未保存的编辑或录音。',buttons:['返回保存','放弃并关闭'],defaultId:0,cancelId:0});
+    if(discard===1)event.preventDefault();
+  });
   window.once('ready-to-show',()=>window.show());window.loadURL(uiURL);
   if(workflow&&bridge)workflow.RegisterCallback('ResolveQuit',()=>app.quit());
 }).catch(e=>{dialog.showErrorBox('EZ Voice 启动失败',e.message);app.quit();});
 app.on('window-all-closed',()=>app.quit());
 app.on('before-quit',event=>{
   if(!mayClose()){event.preventDefault();return;}
+});
+app.on('will-quit',()=>{
   engine?.cancel(true);luaClient?.close();try{workflow?.CleanUp();}catch{}
 });

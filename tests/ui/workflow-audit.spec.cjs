@@ -109,11 +109,12 @@ test('设置变更、单句音频比较、表演试听、样音刷新与取消�
       return old(m,p);
     };
     testState.sessions[0].rows[0].performance={name:'本句表演',file:'/test/perf.wav',duration:2};
+    testState.credentials.fish=true;
     testState.roles=[{id:'role-a',name:'小禾',reference:{name:'参考',file:'/test/ref.wav',duration:2},options:{provider:'runninghub',model:'indextts2'}}];emitState();
   });
   await press(page,'#settings-open');await page.locator('[data-setting="storage"]').click();
   await press(page,'#choose-output');await expect(page.locator('.path-display')).toHaveText('/测试/新目录');await press(page,'#open-output');await press(page,'#reset-output');
-  await page.locator('[data-setting="fish"]').click();await press(page,'#delete-key');
+  await page.locator('[data-setting="fish"]').click();page.once('dialog',d=>d.accept());await press(page,'#delete-key');
   expect(await page.evaluate(()=>calls.some(c=>c.method==='configure'&&c.p.keys?.fish==='__DELETE__'))).toBe(true);
   await page.keyboard.press('Escape');
   await press(page,'[data-performance-play]');await press(page,'[data-compare="r"]');

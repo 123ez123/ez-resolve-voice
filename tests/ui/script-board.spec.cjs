@@ -103,7 +103,8 @@ test('窄窗导演可看情绪、选音色、设停顿，按全场原序将不�
   await page.locator('#script-open').click();await page.locator('#script-scenes').selectOption('s1');
   await expect(page.locator('[aria-label="情绪与表演"]').first()).toHaveValue('怕被发现');await expect(page.locator('#script-fill')).toBeHidden();
   const primary=page.locator('#script-actions .stage-primary:visible');
-  await expect(primary).toHaveCount(1);await expect(primary).toHaveAttribute('id','script-one');
+  await expect(primary).toHaveCount(1);await expect(primary).toHaveAttribute('id','script-next');
+  await expect(primary).toContainText('选音色');
   await expect(page.locator('[data-field=direction]').first()).toBeHidden();
   await page.locator('#cast-toggle').click();await expect(page.locator('#cast-panel')).toBeHidden();
   await expect(page.locator('#cast-toggle')).toHaveAttribute('aria-expanded','false');

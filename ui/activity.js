@@ -8,7 +8,8 @@ function createActivityLog({onChange=()=>{}}={}){
   return {
     get entries(){return entries;},get persistent(){return persistent;},
     add({message,error=false,detail='',context=''}){entries.unshift({message:clean(message),detail:clean(detail),context:clean(context),error,time:new Date().toISOString()});entries=entries.slice(0,limit);save();},
-    clear(){entries=[];save();},
+    clear(){const removed=entries;entries=[];save();return removed;},
+    restore(removed){entries=[...entries,...removed].slice(0,limit);save();},
     observe(state,notify=()=>{}){
       // 必须保存值快照：状态对象可能被原地更新，引用比较会漏掉完成事件。
       const next={operation:state.operation?{...state.operation}:null,jobs:new Map(state.jobs.map(j=>[j.id,j.status]))},old=previous;previous=next;
