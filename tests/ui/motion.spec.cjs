@@ -113,3 +113,30 @@ test('已连接达芬奇且没有活动时间线时显示打开时间线的提�
   await expect(page.locator('#connection')).toHaveText('达芬奇已连接');
   await expect(page.locator('#timeline-name')).toHaveText('打开时间线后点刷新');
 });
+
+test('五百句滚动中有任务进度时保留其他行的试听图标',async({page})=>{
+  await page.setViewportSize({width:1200,height:800});await setup(page);
+  await page.evaluate(()=>{
+    const s=testState.sessions[0],example=s.rows[0];
+    s.rows=Array.from({length:500},(_,i)=>({...example,id:'l'+i,text:'第'+i+'句对白',offset:i*25}));
+    testState.jobs=[];emitState();
+  });
+  const report=await page.evaluate(async()=>{
+    const list=document.querySelector('#rows'),icon=list.querySelector('.listen svg path');
+    const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    let previous=await frame();const samples=[],updates=[];
+    for(let i=0;i<165;i++){
+      list.scrollTop=i*24;
+      if([45,85,125].includes(i)){
+        const start=performance.now();
+        testState.jobs.unshift({id:'j'+i,sessionId:'s',rowId:'l'+i,status:'running',revision:0,params:{provider:'eleven'}});
+        emitState();updates.push(performance.now()-start);
+      }
+      const now=await frame();if(i>4)samples.push(now-previous);previous=now;
+    }
+    samples.sort((a,b)=>a-b);
+    return {p50:samples[80],p95:samples[151],worst:samples.at(-1),updates,stable:icon.isConnected,scrolled:list.scrollTop};
+  });
+  console.log('时间线滚动与后台刷新 '+JSON.stringify(report));
+  expect(report.stable).toBe(true);expect(report.scrolled).toBeGreaterThan(0);
+});
